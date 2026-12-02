@@ -64,8 +64,11 @@ snapshot. An object can also change while MinIO is being copied. Use a reviewed
 maintenance procedure and stop application writers when a globally consistent
 checkpoint is required.
 
-The MinIO capture uses conditional GETs against the listed ETags and refuses
-objects whose content changed before the download. This does not make the full
+The MinIO capture uses conditional GETs against the listed ETags. If an object
+changes before download, it refreshes that object's ETag and size and retries,
+with at most three conditional GET attempts. Returned ETags and sizes must match
+the selected metadata, and the complete downloaded bytes are hashed. Repeated
+changes or mismatched metadata refuse the backup. This does not make the full
 bucket listing atomic. Buckets with enabled or suspended versioning are refused;
 the runner does not claim to preserve historical object versions. Review any
 unavailable optional bucket settings recorded in the manifest.

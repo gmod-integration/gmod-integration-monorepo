@@ -281,6 +281,24 @@ def optional_s3(client, method, bucket):
         raise
 
 
+def get_minio_object(client, bucket, item):
+    """Capture one listed object, refreshing a concurrently changed version at most twice."""
+    from botocore.exceptions import ClientError
+    etag, size = item.get('ETag'), item.get('Size')
+    for attempt in range(3):
+        require(isinstance(etag, str) and bool(etag) and type(size) is int and size >= 0,
+                'minio_object_metadata_missing')
+        try:
+            return client.get_object(Bucket=bucket, Key=item['Key'], IfMatch=etag), etag, size
+        except ClientError as error:
+            if error.response.get('Error', {}).get('Code') != 'PreconditionFailed':
+                raise
+            if attempt == 2:
+                raise BackupError('minio_object_changed_repeatedly') from error
+            current = client.head_object(Bucket=bucket, Key=item['Key'])
+            etag, size = current.get('ETag'), current.get('ContentLength')
+
+
 def capture_minio(container, payload):
     import boto3
     from botocore.config import Config
@@ -320,11 +338,13 @@ def capture_minio(container, payload):
                 # traversal-looking strings and file/prefix collisions) without interpreting it.
                 name = hashlib.sha256(key.encode('utf-8')).hexdigest()
                 destination = safe_key_path(object_root, bucket, name)
-                body = client.get_object(Bucket=bucket, Key=key, IfMatch=item['ETag'])
+                body, expected_etag, expected_size = get_minio_object(client, bucket, item)
                 digest = hashlib.sha256()
                 size = 0
-                descriptor = os.open(destination, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
                 try:
+                    require(body.get('ETag') == expected_etag, 'minio_object_etag_changed')
+                    require(body.get('ContentLength') == expected_size, 'minio_object_size_changed')
+                    descriptor = os.open(destination, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
                     with os.fdopen(descriptor, 'wb') as output:
                         while chunk := body['Body'].read(1024 * 1024):
                             check_space()
@@ -335,7 +355,7 @@ def capture_minio(container, payload):
                         os.fsync(output.fileno())
                 finally:
                     body['Body'].close()
-                require(size == item['Size'] == body['ContentLength'], 'minio_object_size_changed')
+                require(size == expected_size == body['ContentLength'], 'minio_object_size_changed')
                 try:
                     tags = client.get_object_tagging(Bucket=bucket, Key=key).get('TagSet', [])
                 except Exception:
