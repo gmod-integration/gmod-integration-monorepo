@@ -96,7 +96,7 @@ describe('packages/config src/index.ts module (parseConfig on import)', () => {
 
   it.each([
     ['true', 'http://127.0.0.1:3002'],
-    ['false', 'https://1-dsc-relay.gmod-integration.com'],
+    ['false', 'https://ca-webhook.gmod-integration.com'],
   ])('uses the expected default Discord relay for DEV=%s', async (dev, expected) => {
     process.env.DEV = dev
     process.env.DISCORD_RELAY_URL = ''

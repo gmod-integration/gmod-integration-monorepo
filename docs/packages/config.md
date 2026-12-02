@@ -81,7 +81,7 @@ Everything. Every app and most `packages/*` import `@gmod/config` for ports, URL
 `process.env`.
 
 `ConfigDiscord.relayUrl` reads optional `DISCORD_RELAY_URL`. A blank value selects the local relay at
-`http://127.0.0.1:3002` when `DEV=true`, or `https://1-dsc-relay.gmod-integration.com` otherwise.
+`http://127.0.0.1:3002` when `DEV=true`, or `https://ca-webhook.gmod-integration.com` otherwise.
 Only HTTP/HTTPS URLs without embedded credentials are accepted; authentication remains in
 `BARER_DISCORD_RELAY`, matching the standalone relay's `BARER_TOKEN`. Chat and screenshot publication
 share this destination. A healthy addon WebSocket does not confirm Discord delivery. When services

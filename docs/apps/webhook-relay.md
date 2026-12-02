@@ -9,10 +9,10 @@ Migrated from the standalone repo `gmod-integration/webhook_relay` (last commit 
 
 ## Who calls it
 
-`packages/core`, over plain HTTP. `getRandomDiscordRelay()` in
-[`packages/core/src/utils/tools.ts`](../../packages/core/src/utils/tools.ts) picks a relay URL at random from a
-hardcoded list (today `https://1-dsc-relay.gmod-integration.com`, or `https://dsc-relay-dev.gmod-integration.com`
-in dev), and sends `Authorization: Bearer <BARER_DISCORD_RELAY>`:
+`packages/core`, over HTTP or HTTPS. `getRandomDiscordRelay()` in
+[`packages/core/src/utils/tools.ts`](../../packages/core/src/utils/tools.ts) returns the configured
+`DISCORD_RELAY_URL`, defaulting to `https://ca-webhook.gmod-integration.com` in production or
+`http://127.0.0.1:3002` in development. Callers send `Authorization: Bearer <BARER_DISCORD_RELAY>`:
 
 | Caller                              | Feature                   | Payload `data`                                  |
 | ----------------------------------- | ------------------------- | ----------------------------------------------- |

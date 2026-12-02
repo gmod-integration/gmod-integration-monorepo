@@ -1,6 +1,6 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
-const configDiscordMock = { relayUrl: 'https://1-dsc-relay.gmod-integration.com' }
+const configDiscordMock = { relayUrl: 'https://ca-webhook.gmod-integration.com' }
 vi.mock('@gmod/config', () => ({
   get ConfigDiscord() {
     return configDiscordMock
@@ -41,7 +41,7 @@ describe('tools', () => {
   })
 
   describe('getRandomDiscordRelay', () => {
-    it.each(['https://1-dsc-relay.gmod-integration.com', 'http://127.0.0.1:3002', 'https://relay.example.com'])(
+    it.each(['https://ca-webhook.gmod-integration.com', 'http://127.0.0.1:3002', 'https://relay.example.com'])(
       'uses the configured relay rather than an unrelated fixed endpoint: %s',
       (relayUrl) => {
         configDiscordMock.relayUrl = relayUrl
