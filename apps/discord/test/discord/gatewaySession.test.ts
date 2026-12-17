@@ -11,7 +11,7 @@ const MESSAGE_CONTENT = 1 << 18
 const MEMBERS_LIMITED = 1 << 15
 const MESSAGE_CONTENT_LIMITED = 1 << 19
 
-type Reply = { status: number; body?: unknown } | Error
+type Reply = { status: number; body?: unknown; raw?: string } | Error
 
 function json(status: number, body: unknown = {}) {
   return new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
@@ -23,6 +23,7 @@ function discord(app: Reply, ...gateway: Reply[]) {
     const reply = String(url).endsWith('/applications/@me') ? app : gateway.shift()
     if (!reply) throw new Error(`unexpected call ${String(url)}`)
     if (reply instanceof Error) throw reply
+    if (reply.raw !== undefined) return new Response(reply.raw, { status: reply.status })
     return json(reply.status, reply.body)
   })
 }
@@ -105,5 +106,35 @@ describe('discord/gatewaySession preflightBotToken', () => {
     const fetchImpl = discord(new Error('network down'), new Error('network down'))
     await expect(preflightBotToken('tok', 'main', { fetchImpl, sleep })).resolves.toBeUndefined()
     expect(gmLogMock).toHaveBeenCalledWith('warning', expect.stringMatching(/logging in anyway/))
+  })
+  it('treats an unreadable application body as no privileged intents', async () => {
+    const fetchImpl = discord({ status: 200, raw: 'not json' })
+    await expect(preflightBotToken('tok', 'g1', { fetchImpl, sleep })).rejects.toBeInstanceOf(DiscordTokenError)
+  })
+
+  it('waits 5s on a rate limit without a readable retry_after', async () => {
+    const fetchImpl = discord(appOk, { status: 429, raw: 'slow down' }, budget(900))
+    await expect(preflightBotToken('tok', 'main', { fetchImpl, sleep })).resolves.toBeUndefined()
+    expect(sleep).toHaveBeenCalledExactlyOnceWith(5000)
+  })
+
+  it('logs in when /gateway/bot answers without a readable session budget', async () => {
+    const noLimit = discord(appOk, { status: 200, body: {} })
+    await expect(preflightBotToken('tok', 'main', { fetchImpl: noLimit, sleep })).resolves.toBeUndefined()
+    const unreadable = discord(appOk, { status: 200, raw: 'not json' })
+    await expect(preflightBotToken('tok', 'main', { fetchImpl: unreadable, sleep })).resolves.toBeUndefined()
+  })
+
+  it('uses a real timer to wait for the reset when no sleep is injected', async () => {
+    vi.useFakeTimers()
+    try {
+      const fetchImpl = discord(appOk, budget(1, 1_000), budget(1000))
+      const done = preflightBotToken('tok', 'main', { fetchImpl, waitForBudget: true })
+      await vi.advanceTimersByTimeAsync(6_000)
+      await expect(done).resolves.toBeUndefined()
+      expect(fetchImpl).toHaveBeenCalledTimes(3)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })
