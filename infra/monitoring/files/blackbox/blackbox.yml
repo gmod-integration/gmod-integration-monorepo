@@ -1,0 +1,30 @@
+modules:
+  # Any 2xx over HTTPS.
+  http_2xx:
+    prober: http
+    timeout: 10s
+    http:
+      preferred_ip_protocol: ip4
+      fail_if_not_ssl: true
+      follow_redirects: true
+
+  # API health: 200 and the body reports "status":"ok" (GET /v6 -> {"status":"ok","version":"v6"}).
+  http_2xx_json_ok:
+    prober: http
+    timeout: 10s
+    http:
+      preferred_ip_protocol: ip4
+      fail_if_not_ssl: true
+      valid_status_codes: [200]
+      fail_if_body_not_matches_regexp:
+        - '"status"\s*:\s*"ok"'
+
+  # WebSocket gateway: a plain GET is answered "426 Upgrade Required" by the WS server itself.
+  # When the backend is down Cloudflare answers 5xx (530/502) instead.
+  http_websocket:
+    prober: http
+    timeout: 10s
+    http:
+      preferred_ip_protocol: ip4
+      fail_if_not_ssl: true
+      valid_status_codes: [426]

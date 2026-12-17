@@ -1,0 +1,16 @@
+# Copy to terraform.tfvars (gitignored). Secrets are NOT set here: export them as TF_VAR_* (see README).
+proxmox_endpoint = "https://pve-colloc.linv.dev/"
+node_name        = "pve-colloc"
+ssh_host         = "127.0.0.1" # cloudflared access tcp --hostname pve-colloc.linv.dev/ssh --url 127.0.0.1:2222
+ssh_port         = 2222
+
+vm_id           = 120
+ipv4_address    = "10.10.10.30/24"
+monitored_vm_id = 115
+
+smtp_host        = "smtp.example.com"
+smtp_port        = 587
+alert_email_from = "alerts@example.com"
+alert_email_to   = "you@example.com"
+
+# ssh_public_keys = ["ssh-ed25519 AAAA... you@laptop"]
