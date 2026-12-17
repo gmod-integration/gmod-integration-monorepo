@@ -47,7 +47,7 @@ export async function getStats() {
 export async function routineUpdateStatus() {
   const botStatusList = [
     async function userCount(stat: any) {
-      return `${stat.user.toLocaleString()} users`
+      return `${stat.totalUsers.toLocaleString()} users`
     },
     function guildCount(stat: any) {
       return `${stat.guild.toLocaleString()} guilds`
