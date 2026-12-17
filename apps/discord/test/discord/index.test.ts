@@ -103,23 +103,9 @@ vi.mock('discord.js', async (importOriginal) => {
   return { ...actual, Client: FakeClient, REST: FakeREST }
 })
 
-let nextForkExitCode = 0
-const forkSendMock = vi.fn()
-const forkMock = vi.fn(() => {
-  const child = {
-    on: (event: string, cb: (...args: any[]) => void) => {
-      // checkTokenAndIntents registers its 'exit' listener synchronously right after fork()
-      // returns, so scheduling the trigger here (once that registration has happened) - rather
-      // than the caller pre-scheduling it before fork() is even invoked - is what makes this
-      // resolve instead of hanging.
-      if (event === 'exit') queueMicrotask(() => cb(nextForkExitCode))
-    },
-    send: forkSendMock,
-  }
-  return child
-})
-vi.mock('node:child_process', () => ({ fork: forkMock }))
-vi.mock('child_process', () => ({ fork: forkMock }))
+// REST token preflight (replaces the old forked test login); resolves = token usable.
+const preflightBotTokenMock = vi.fn(async (_token: string, _label: string, _options?: unknown) => {})
+vi.mock('../../src/discord/gatewaySession.js', () => ({ preflightBotToken: preflightBotTokenMock }))
 
 vi.mock('node:fs', () => ({
   existsSync: vi.fn(() => false),
@@ -158,9 +144,7 @@ function resetAllMocks() {
   }
   getServersFromDiscordGuildIDMock.mockReset()
   guildSettingExistsMock.mockReset()
-  forkSendMock.mockReset()
-  forkMock.mockClear()
-  nextForkExitCode = 0
+  preflightBotTokenMock.mockClear()
   restPutMock.mockReset()
   restGetMock.mockReset()
   restDeleteMock.mockReset()
@@ -196,7 +180,7 @@ describe('discord/index', () => {
       expect(prismaMock.gm_gmodstore_purchases.findFirst).toHaveBeenCalledExactlyOnceWith({
         where: { guild: 'duplicate-discovery', revoke: false },
       })
-      expect(forkMock).toHaveBeenCalledOnce()
+      expect(preflightBotTokenMock).toHaveBeenCalledOnce()
     })
     it('starts a bot instance for each non-revoked purchase with a guild+token, skipping incomplete rows', async () => {
       mockStartupPurchases([
@@ -204,19 +188,18 @@ describe('discord/index', () => {
         { guild: 'g1', token: '' }, // missing token -> skipped
         { guild: 'g2', token: 'tok2' }, // valid
       ])
-      nextForkExitCode = 0
 
       await loadDiscordSlave()
 
       expect(routineServerStatusRefreshMock).toHaveBeenCalled()
       // Only one guild (g2) had both guild+token, so only one client login attempt happened.
-      expect(forkMock).toHaveBeenCalledTimes(1)
+      expect(preflightBotTokenMock).toHaveBeenCalledTimes(1)
     })
 
     it('logs and continues when starting a bot instance throws (invalid token)', async () => {
       mockStartupPurchases([{ guild: 'g1', token: 'bad-token' }])
       const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
-      nextForkExitCode = 1 // invalid token/intents
+      preflightBotTokenMock.mockRejectedValueOnce(new Error('The bot token is invalid'))
 
       await loadDiscordSlave()
 
@@ -227,7 +210,6 @@ describe('discord/index', () => {
   describe('getMainClient / getGuildClient / killGuildClient (populated via loadDiscordSlave)', () => {
     async function bootOneClient(guildID: string) {
       mockStartupPurchases([{ guild: guildID, token: 'tok' }])
-      nextForkExitCode = 0
       await loadDiscordSlave()
       // let the queued clientReady microtask settle
       await new Promise((resolve) => setTimeout(resolve, 0))
@@ -545,7 +527,6 @@ describe('discord/index', () => {
 
     async function bootOneClientForPseudo(guildID: string) {
       mockStartupPurchases([{ guild: guildID, token: 'tok' }])
-      nextForkExitCode = 0
       await loadDiscordSlave()
       await new Promise((resolve) => setTimeout(resolve, 0))
     }
@@ -560,7 +541,7 @@ describe('discord/index', () => {
     it('does not start a client when the found purchase instance has no token', async () => {
       prismaMock.gm_gmodstore_purchases.findFirst.mockResolvedValueOnce({ guild: 'g1', token: '' })
       await loadGuildBotInstance('g1')
-      expect(forkMock).not.toHaveBeenCalled()
+      expect(preflightBotTokenMock).not.toHaveBeenCalled()
     })
 
     it('destroys a connected custom client after its saved token is removed and restores the main fallback', async () => {
@@ -573,7 +554,7 @@ describe('discord/index', () => {
       const custom = await getGuildClient('removed-custom', false)
       const other = await getGuildClient('other-custom', false)
       const main = await getMainClient()
-      forkMock.mockClear()
+      preflightBotTokenMock.mockClear()
       prismaMock.gm_gmodstore_purchases.findFirst.mockResolvedValueOnce({ guild: 'removed-custom', token: '' })
 
       await loadGuildBotInstance('removed-custom')
@@ -582,7 +563,7 @@ describe('discord/index', () => {
       expect(other.destroy).not.toHaveBeenCalled()
       expect(main.destroy).not.toHaveBeenCalled()
       await expect(getGuildClient('removed-custom', false)).resolves.toBe(main)
-      expect(forkMock).not.toHaveBeenCalled()
+      expect(preflightBotTokenMock).not.toHaveBeenCalled()
     })
 
     it('serializes overlapping reloads so a previously read credential cannot reconnect after removal', async () => {
@@ -619,7 +600,7 @@ describe('discord/index', () => {
       mockStartupPurchases([{ guild: 'main', token: 'main-fixture' }])
       await loadDiscordSlave()
       const main = await getMainClient()
-      forkMock.mockClear()
+      preflightBotTokenMock.mockClear()
       let releaseDiscovery!: (purchases: { guild: string; token: string }[]) => void
       prismaMock.gm_gmodstore_purchases.findMany.mockReturnValueOnce(
         new Promise((resolve) => (releaseDiscovery = resolve)),
@@ -632,7 +613,7 @@ describe('discord/index', () => {
       releaseDiscovery([{ guild: 'startup-removed', token: 'stale-startup-fixture' }])
       await startup
 
-      expect(forkMock).not.toHaveBeenCalled()
+      expect(preflightBotTokenMock).not.toHaveBeenCalled()
       await expect(getGuildClient('startup-removed', false)).resolves.toBe(main)
       expect(main.destroy).not.toHaveBeenCalled()
     })
@@ -668,17 +649,15 @@ describe('discord/index', () => {
 
     it('creates a new client for the guild when a purchase instance exists', async () => {
       prismaMock.gm_gmodstore_purchases.findFirst.mockResolvedValueOnce({ guild: 'g1', token: 'tok' })
-      nextForkExitCode = 0
       await loadGuildBotInstance('g1')
       await new Promise((resolve) => setTimeout(resolve, 0))
-      expect(forkMock).toHaveBeenCalled()
+      expect(preflightBotTokenMock).toHaveBeenCalled()
     })
   })
 
   describe('gracefulShutdownDiscord', () => {
     it('destroys every tracked client', async () => {
       mockStartupPurchases([{ guild: 'gx', token: 'tok' }])
-      nextForkExitCode = 0
       await loadDiscordSlave()
       await new Promise((resolve) => setTimeout(resolve, 0))
 
@@ -690,7 +669,6 @@ describe('discord/index', () => {
     async function bootWithRestPush(guildID: string) {
       configServerMock.dev = false
       mockStartupPurchases([{ guild: guildID, token: 'tok' }])
-      nextForkExitCode = 0
       await loadDiscordSlave()
       await new Promise((resolve) => setTimeout(resolve, 0))
     }
@@ -752,7 +730,6 @@ describe('discord/index', () => {
 
     async function bootOneClient(guildID: string) {
       mockStartupPurchases([{ guild: guildID, token: 'tok' }])
-      nextForkExitCode = 0
       await loadDiscordSlave()
       await new Promise((resolve) => setTimeout(resolve, 0))
     }
@@ -761,7 +738,6 @@ describe('discord/index', () => {
   describe('InteractionCreate routing', () => {
     async function bootOneClient(guildID: string) {
       mockStartupPurchases([{ guild: guildID, token: 'tok' }])
-      nextForkExitCode = 0
       await loadDiscordSlave()
       await new Promise((resolve) => setTimeout(resolve, 0))
     }

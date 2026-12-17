@@ -86,14 +86,9 @@ vi.mock('discord.js', async (importOriginal) => {
   return { ...actual, Client: FakeClient, REST: FakeREST }
 })
 
-const forkMock = vi.fn(() => ({
-  on: (event: string, cb: (code: number) => void) => {
-    if (event === 'exit') queueMicrotask(() => cb(0))
-  },
-  send: vi.fn(),
-}))
-vi.mock('node:child_process', () => ({ fork: forkMock }))
-vi.mock('child_process', () => ({ fork: forkMock }))
+// REST token preflight (replaces the old forked test login); resolves = token usable.
+const preflightBotTokenMock = vi.fn(async (_token: string, _label: string, _options?: unknown) => {})
+vi.mock('../../src/discord/gatewaySession.js', () => ({ preflightBotToken: preflightBotTokenMock }))
 
 vi.mock('node:fs', () => ({ existsSync: vi.fn(() => false), readdirSync: vi.fn(() => []) }))
 vi.mock('fs', () => ({ existsSync: vi.fn(() => false), readdirSync: vi.fn(() => []) }))
@@ -118,7 +113,7 @@ function resetAllMocks() {
   guildSettingExistsMock.mockReset()
   getServersFromDiscordGuildIDMock.mockReset()
   prismaMock.gm_gmodstore_purchases.findFirst.mockReset()
-  forkMock.mockClear()
+  preflightBotTokenMock.mockClear()
 }
 
 describe('discord/index status-rotation setInterval', () => {

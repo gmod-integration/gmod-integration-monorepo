@@ -64,23 +64,9 @@ vi.mock('discord.js', async (importOriginal) => {
   return { ...actual, Client: FakeClient, REST: FakeREST }
 })
 
-let nextForkExitCode = 0
-vi.mock('node:child_process', () => ({
-  fork: vi.fn(() => ({
-    on: (event: string, cb: (code: number) => void) => {
-      if (event === 'exit') queueMicrotask(() => cb(nextForkExitCode))
-    },
-    send: vi.fn(),
-  })),
-}))
-vi.mock('child_process', () => ({
-  fork: vi.fn(() => ({
-    on: (event: string, cb: (code: number) => void) => {
-      if (event === 'exit') queueMicrotask(() => cb(nextForkExitCode))
-    },
-    send: vi.fn(),
-  })),
-}))
+// REST token preflight (replaces the old forked test login); resolves = token usable.
+const preflightBotTokenMock = vi.fn(async (_token: string, _label: string, _options?: unknown) => {})
+vi.mock('../../src/discord/gatewaySession.js', () => ({ preflightBotToken: preflightBotTokenMock }))
 
 // fs/fs-promises are intentionally NOT mocked here, so directory scanning hits the real
 // src/discord/{commands,contexts,events} tree.
@@ -141,9 +127,8 @@ describe('discord/index loadDiscordMain (real command/context/event tree)', () =
 
   it('logs and continues when adding the main client fails', async () => {
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
-    nextForkExitCode = 1 // invalid token/intents -> addNewClient('main', ...) throws
+    preflightBotTokenMock.mockRejectedValueOnce(new Error('The bot token is invalid')) // -> addNewClient('main', ...) throws
     await loadDiscordMain()
     expect(errorSpy).toHaveBeenCalledWith('Error adding main client:', expect.any(Error))
-    nextForkExitCode = 0
   }, 20000)
 })

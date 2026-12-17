@@ -62,12 +62,18 @@ export async function routineUpdateStatus() {
 
   let lastStatusID = 0
 
+  // Never throws: a failed presence update (Redis down, reply timeout) must not take the bot
+  // process down - a crash loop re-logs the bot in on every restart and burns its Gateway sessions.
   async function updateStatus() {
-    const stats = await getStats()
-    const status = botStatusList[lastStatusID]
-    lastStatusID = (lastStatusID + 1) % botStatusList.length
+    try {
+      const stats = await getStats()
+      const status = botStatusList[lastStatusID]
+      lastStatusID = (lastStatusID + 1) % botStatusList.length
 
-    await enqueueMainClientSetPresence(await status(stats), 3)
+      await enqueueMainClientSetPresence(await status(stats), 3)
+    } catch (error) {
+      console.error('Error updating bot status:', error)
+    }
   }
 
   // every 30s update the bot status
