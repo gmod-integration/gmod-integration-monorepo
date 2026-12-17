@@ -13,7 +13,7 @@ import {
 } from 'discord.js'
 import { gmLog } from '@gmod/shared/logger.js'
 import { ConfigDiscord, ConfigServer } from '@gmod/config'
-import { fork } from 'child_process'
+import { preflightBotToken } from './gatewaySession.js'
 
 import { fileURLToPath } from 'url'
 import path, { join } from 'path'
@@ -42,18 +42,6 @@ const appRuntimePath = hasBuiltDiscordRuntime ? distRuntimePath : sourceRuntimeP
 
 const clientList = new Collection<string, Client>()
 const guildReloads = new Map<string, Promise<void>>()
-
-async function checkTokenAndIntents(token: string) {
-  return new Promise((resolve, reject) => {
-    const child = fork(path.join(__dirname, 'testLogin.js'))
-
-    child.on('exit', (code) => {
-      resolve(code === 0) // 0 = valid, 1 = invalid
-    })
-
-    child.send(token)
-  })
-}
 
 const commandsData: any[] = []
 
@@ -104,10 +92,9 @@ async function addNewClient(guildInstance: string, token: string) {
     clientList.delete(guildInstance)
   }
 
-  const hasValidIntents = await checkTokenAndIntents(token)
-  if (!hasValidIntents) {
-    throw new Error('The given token is invalid or missing required intents')
-  }
+  // REST-only check: never spends a Gateway session. The main bot waits for Discord's reset when
+  // its session budget is nearly exhausted; guild bots throw instead of blocking the others.
+  await preflightBotToken(token, guildInstance, { waitForBudget: guildInstance === 'main' })
 
   // Create a new client
   const client = new Client({

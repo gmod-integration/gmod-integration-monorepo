@@ -11,6 +11,11 @@ import { setDiscordGuildClientResolver, setDiscordStatusMessageBuilder } from '@
 import { getStatusMessage } from './discord/utils/messages.js'
 import { startRewardsWorker } from './rewardsWorker.js'
 
+function onUnhandledRejection(error: unknown) {
+  gmLog('unhandledRejection', error instanceof Error ? error.message : String(error), true)
+  console.error(error)
+}
+
 let inShutdown = false
 let stopRewardsWorker: (() => void) | undefined
 
@@ -27,6 +32,11 @@ export async function gracefulShutdown() {
 }
 
 export async function main() {
+  // Registered before startup: a stray rejection while booting must be logged, not kill the
+  // process - every restart logs the bots in again and spends their Gateway sessions.
+  process.off('unhandledRejection', onUnhandledRejection)
+  process.on('unhandledRejection', onUnhandledRejection)
+
   setDiscordGuildClientResolver(async (guildID: string, forcePresenceOnGuild = true) => {
     return await getGuildClient(guildID, forcePresenceOnGuild)
   })
@@ -42,11 +52,6 @@ export async function main() {
   await loadDiscordSlave()
   stopRewardsWorker?.()
   stopRewardsWorker = startRewardsWorker()
-
-  process.on('unhandledRejection', (error: Error) => {
-    gmLog('unhandledRejection', error.message, true)
-    console.error(error)
-  })
 
   process.on('SIGINT', gracefulShutdown)
   process.on('SIGTERM', gracefulShutdown)

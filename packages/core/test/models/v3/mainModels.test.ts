@@ -142,6 +142,26 @@ describe('mainModels', () => {
       await vi.advanceTimersByTimeAsync(30000)
       expect(enqueueMainClientSetPresenceMock).toHaveBeenNthCalledWith(5, '110 users', 3)
     })
+
+    it('logs a failed startup update instead of throwing (a crash loop burns Discord Gateway sessions)', async () => {
+      vi.useFakeTimers()
+      redisMock.get.mockResolvedValue(null)
+      prismaMock.users.count.mockResolvedValue(10)
+      prismaMock.gm_guild.aggregate.mockResolvedValue({ _sum: { member: 100 } })
+      prismaMock.gm_guild.count.mockResolvedValue(5)
+      prismaMock.gm_server.count.mockResolvedValue(8)
+      prismaMock.gm_user.count.mockResolvedValue(3)
+      const failure = new Error('OOM command not allowed when used memory > maxmemory')
+      enqueueMainClientSetPresenceMock.mockRejectedValueOnce(failure).mockResolvedValue(undefined)
+      const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+
+      await expect(routineUpdateStatus()).resolves.toBeUndefined()
+      expect(errorSpy).toHaveBeenCalledWith('Error updating bot status:', failure)
+
+      // The interval keeps going after the failure.
+      await vi.advanceTimersByTimeAsync(30000)
+      expect(enqueueMainClientSetPresenceMock).toHaveBeenCalledTimes(2)
+    })
   })
 
   describe('routineServerStatusRefresh', () => {
