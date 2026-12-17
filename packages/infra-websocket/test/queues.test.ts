@@ -6,9 +6,11 @@ const onMock = vi.fn()
 vi.mock('bullmq', () => {
   class QueueMock {
     name: string
+    opts: any
     add = addMock
-    constructor(name: string) {
+    constructor(name: string, opts?: any) {
       this.name = name
+      this.opts = opts
     }
   }
   class QueueEventsMock {
@@ -32,6 +34,15 @@ describe('packages/infra-websocket src/queues.ts', () => {
 
     expect(mod.wsSendToServerQueue.name).toBe('wsSendToServer')
     expect(mod.wsSendToAllClientsOfServerQueue.name).toBe('wsSendToAllClientsOfServer')
+  })
+
+  it('removes finished jobs by default on both queues, so direct add() calls cannot fill Redis', async () => {
+    const mod = await import('../src/queues.js')
+
+    for (const queue of [mod.wsSendToServerQueue, mod.wsSendToAllClientsOfServerQueue] as any[]) {
+      expect(queue.opts.defaultJobOptions.removeOnComplete).toBe(true)
+      expect(queue.opts.defaultJobOptions.removeOnFail).toEqual({ age: 24 * 60 * 60, count: 1000 })
+    }
   })
 
   it('registers an error handler on the QueueEvents instance', async () => {
