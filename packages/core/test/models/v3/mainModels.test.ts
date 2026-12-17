@@ -126,9 +126,10 @@ describe('mainModels', () => {
       prismaMock.gm_guild.count.mockResolvedValue(5)
       prismaMock.gm_server.count.mockResolvedValue(8)
       prismaMock.gm_user.count.mockResolvedValue(3)
+      prismaMock.gm_user_steam.count.mockResolvedValue(39)
 
       await routineUpdateStatus()
-      expect(enqueueMainClientSetPresenceMock).toHaveBeenNthCalledWith(1, '110 users', 3)
+      expect(enqueueMainClientSetPresenceMock).toHaveBeenNthCalledWith(1, '42 users', 3)
 
       await vi.advanceTimersByTimeAsync(30000)
       expect(enqueueMainClientSetPresenceMock).toHaveBeenNthCalledWith(2, '5 guilds', 3)
@@ -140,7 +141,7 @@ describe('mainModels', () => {
       expect(enqueueMainClientSetPresenceMock).toHaveBeenNthCalledWith(4, 'v1.2.3', 3)
 
       await vi.advanceTimersByTimeAsync(30000)
-      expect(enqueueMainClientSetPresenceMock).toHaveBeenNthCalledWith(5, '110 users', 3)
+      expect(enqueueMainClientSetPresenceMock).toHaveBeenNthCalledWith(5, '42 users', 3)
     })
 
     it('logs a failed startup update instead of throwing (a crash loop burns Discord Gateway sessions)', async () => {
