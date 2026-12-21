@@ -139,19 +139,23 @@ class InterruptedRollingTests(unittest.TestCase):
                       'rolling_slots': [{'role': 'api', 'old_id': 'old-api', 'new_id': 'accepted-api'}]}
         update.write_json(self.runtime.state_file, self.state)
 
-    def test_timer_after_interruption_refuses_before_inspecting_or_mutating_replicas(self):
+    def test_timer_after_interruption_recovers_before_pulling_or_rolling_anything(self):
         for apply in (False, True):
             with self.subTest(apply=apply), mock.patch.object(self.runtime, 'target'), \
                  mock.patch.object(self.runtime, 'runtime') as inspect, \
                  mock.patch.object(self.runtime, 'candidate') as pull, \
-                 mock.patch.object(self.runtime, 'stop_writers') as stop, \
-                 mock.patch.object(self.runtime, 'start_writers') as start:
-                with self.assertRaisesRegex(update.UpdateError, 'manual_recovery_required'):
-                    self.runtime.check(apply=apply)
+                 mock.patch.object(self.runtime, 'rolling_update') as roll, \
+                 mock.patch.object(self.runtime, 'recover', return_value={'status': 'recovered'}) as recover:
+                result = self.runtime.check(apply=apply)
+                if apply:
+                    self.assertEqual(result, {'status': 'recovered'})
+                    recover.assert_called_once_with(self.state)
+                else:
+                    self.assertEqual(result, {'status': 'recovery_pending', 'reason': 'interrupted_rolling'})
+                    recover.assert_not_called()
                 inspect.assert_not_called()
                 pull.assert_not_called()
-                stop.assert_not_called()
-                start.assert_not_called()
+                roll.assert_not_called()
         self.assertEqual(self.runtime.status(), self.state)
 
     def test_initialization_cannot_erase_interrupted_mixed_release_history(self):
@@ -348,20 +352,23 @@ class RollingFailurePreservationTests(unittest.TestCase):
         self.assertEqual(self.runtime.status()['status'], 'ready')
         self.assertEqual(self.runtime.status()['selected'], self.previous)
 
-    def test_acceptance_failure_preserves_completed_rolling_replicas_and_blocks_retry(self):
+    def test_acceptance_failure_preserves_completed_rolling_replicas_and_recovers_instead_of_retrying(self):
         self.mocks['verify_apps'].side_effect = update.UpdateError('fixture_final_probe_failure')
         with self.assertRaises(update.UpdateError):
             self.runtime.check(apply=True)
         self.mocks['stop_writers'].assert_not_called()
         self.mocks['switch'].assert_not_called()
-        self.assertEqual(self.runtime.status()['status'], 'blocked')
+        blocked = self.runtime.status()
+        self.assertEqual(blocked['status'], 'blocked')
         for operation in self.mocks.values():
             operation.reset_mock()
-        with self.assertRaisesRegex(update.UpdateError, 'manual_recovery_required'):
-            self.runtime.check(apply=True)
+        with mock.patch.object(self.runtime, 'recover', return_value={'status': 'recovered'}) as recover:
+            self.assertEqual(self.runtime.check(apply=True), {'status': 'recovered'})
+        recover.assert_called_once_with(blocked)
         self.mocks['candidate'].assert_not_called()
         self.mocks['runtime'].assert_not_called()
         self.mocks['stop_writers'].assert_not_called()
+        self.mocks['rolling_update'].assert_not_called()
 
 
 class AcceptedJournalDurabilityTests(unittest.TestCase):
