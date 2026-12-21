@@ -10,6 +10,13 @@ import type { Prisma, gm_server_logs_triggers, gm_server_sync_chat_filter } from
 import { type WSSendToServerData, wsSendToServerQueue } from '@gmod/infra-websocket/queues.js'
 import { ServerStatusChannel } from './ServerStatusChannel.js'
 import { buildDiscordStatusMessage, resolveDiscordGuildClient } from './discordBridge.js'
+import {
+  cachedPermissionFingerprint,
+  clearPermissionPause,
+  isDiscordPermissionError,
+  permissionPauseState,
+  recordPermissionDenied,
+} from './discordPermissionPause.js'
 import { getServerPlayerAccess } from './playerAccess.js'
 import {
   resolveGuildAccess,
@@ -571,6 +578,9 @@ export class Server extends BaseClass {
       return false
     }
 
+    // Set once the guild is known: from then on a permission denial pauses this message.
+    let pauseScope: string | null = null
+    let fingerprint = 'unknown'
     try {
       const dscClient = await this.getBotInstance()
       let guild
@@ -589,6 +599,13 @@ export class Server extends BaseClass {
         gmLog('status', `Guild fetch returned null for server ${this.getID()}`, true)
         return false
       }
+
+      // Discord already refused this message to the bot's current permissions: wait until they change.
+      const scope = `status:${this.getID()}:${serverStatusInfo.channel}:${serverStatusInfo.message}`
+      fingerprint = cachedPermissionFingerprint(guild, serverStatusInfo.channel)
+      const pause = await permissionPauseState(scope, fingerprint)
+      if (pause === 'paused') return false
+      pauseScope = scope
 
       let channel
       try {
@@ -624,12 +641,7 @@ export class Server extends BaseClass {
           await prisma.gm_status.delete({ where: { server: this.getID() } })
           return false
         }
-        if (err.code === 50001) {
-          // Missing Access - bot no longer has permission to access the channel/message
-          gmLog('status', `Missing access to message ${serverStatusInfo.message} – removing record.`, true)
-          await prisma.gm_status.delete({ where: { server: this.getID() } })
-          return false
-        }
+        // Missing Access (50001) keeps the record: the message resumes once the bot may see it again.
         throw err
       }
 
@@ -647,12 +659,27 @@ export class Server extends BaseClass {
       const lang = guild.preferredLocale
       const newMsgContent = await buildDiscordStatusMessage(this, msgData, lang)
       await message.edit(newMsgContent)
+      if (pause === 'retry') {
+        await clearPermissionPause(scope)
+        gmLog('status', `Status message of server ${this.getID()} resumed: Discord accepts the edit again.`)
+      }
       return true
     } catch (error: any) {
       if (
         error?.message === 'Discord guild client resolver is not configured' ||
         error?.message === 'Discord status message builder is not configured'
       ) {
+        return false
+      }
+
+      if (pauseScope && isDiscordPermissionError(error)) {
+        const recheck = await recordPermissionDenied(pauseScope, fingerprint)
+        gmLog(
+          'status',
+          `Discord refused the status message of server ${this.getID()} (code ${error.code}). ` +
+            `Paused until the bot's permissions in the channel change` +
+            (recheck ? `, or until ${recheck.toISOString()}.` : '.'),
+        )
         return false
       }
 

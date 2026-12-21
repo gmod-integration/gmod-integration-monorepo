@@ -1,4 +1,5 @@
 import type * as DomainAccess from '@gmod/domain-access/index.js'
+import type * as PermissionPause from '../src/discordPermissionPause.js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const accessMocks = vi.hoisted(() => ({ resolve: vi.fn(), entitlements: vi.fn() }))
@@ -52,6 +53,16 @@ vi.mock('../src/discordBridge.js', () => ({
   buildDiscordStatusMessage: buildDiscordStatusMessageMock,
 }))
 
+const pauseMocks = vi.hoisted(() => ({ fingerprint: vi.fn(), state: vi.fn(), record: vi.fn(), clear: vi.fn() }))
+vi.mock('../src/discordPermissionPause.js', async (importOriginal) => ({
+  ...(await importOriginal<typeof PermissionPause>()),
+  cachedPermissionFingerprint: pauseMocks.fingerprint,
+  permissionPauseState: pauseMocks.state,
+  recordPermissionDenied: pauseMocks.record,
+  clearPermissionPause: pauseMocks.clear,
+}))
+const RECHECK = new Date('2026-12-21T13:00:00.000Z')
+
 const prismaMock: any = {
   gm_server_settings: { findMany: vi.fn(), findFirst: vi.fn(), update: vi.fn(), create: vi.fn() },
   gm_guild_premium: { findFirst: vi.fn() },
@@ -93,6 +104,10 @@ function resetAllMocks() {
   statusChannelMock.delete.mockReset()
   resolveDiscordGuildClientMock.mockReset()
   buildDiscordStatusMessageMock.mockReset()
+  pauseMocks.fingerprint.mockReset().mockReturnValue('3072')
+  pauseMocks.state.mockReset().mockResolvedValue('clear')
+  pauseMocks.record.mockReset().mockResolvedValue(RECHECK)
+  pauseMocks.clear.mockReset().mockResolvedValue(undefined)
   for (const table of Object.values(prismaMock)) {
     if (vi.isMockFunction(table)) {
       table.mockReset()
@@ -800,7 +815,7 @@ describe('Server', () => {
       expect(prismaMock.gm_status.delete).toHaveBeenCalled()
     })
 
-    it('cleans up and returns on missing-access (code 50001)', async () => {
+    it('keeps the record and pauses the message on missing access (code 50001)', async () => {
       prismaMock.gm_status.findFirst.mockResolvedValueOnce({ channel: 'ch1', message: 'm1' })
       resolveDiscordGuildClientMock.mockResolvedValueOnce({
         guilds: { fetch: vi.fn().mockResolvedValueOnce({ preferredLocale: 'en' }) },
@@ -811,10 +826,10 @@ describe('Server', () => {
           }),
         },
       })
-      prismaMock.gm_status.delete.mockResolvedValueOnce({})
 
-      await makeServer().editStatusChannelAndMessage({})
-      expect(prismaMock.gm_status.delete).toHaveBeenCalled()
+      await expect(makeServer().editStatusChannelAndMessage({})).resolves.toBe(false)
+      expect(prismaMock.gm_status.delete).not.toHaveBeenCalled()
+      expect(pauseMocks.record).toHaveBeenCalledWith('status:s1:ch1:m1', '3072')
     })
 
     it('rethrows for an unrecognized message-fetch error', async () => {
@@ -865,6 +880,106 @@ describe('Server', () => {
 
       await makeServer().editStatusChannelAndMessage({})
       expect(prismaMock.gm_status.delete).not.toHaveBeenCalled()
+    })
+
+    describe('after Discord refused the bot (2026-12-21: one 403 every 30 seconds)', () => {
+      const guild = { preferredLocale: 'en' }
+      beforeEach(async () => {
+        const { gmLog } = await import('@gmod/shared/logger.js')
+        vi.mocked(gmLog).mockClear()
+      })
+      function discord(edit: ReturnType<typeof vi.fn>) {
+        const channelsFetch = vi.fn().mockResolvedValue({
+          isTextBased: () => true,
+          messages: { fetch: vi.fn().mockResolvedValue({ author: { id: 'bot1' }, edit }) },
+        })
+        prismaMock.gm_status.findFirst.mockResolvedValueOnce({ channel: 'ch1', message: 'm1' })
+        resolveDiscordGuildClientMock.mockResolvedValueOnce({
+          user: { id: 'bot1' },
+          guilds: { fetch: vi.fn().mockResolvedValue(guild) },
+          channels: { fetch: channelsFetch },
+        })
+        buildDiscordStatusMessageMock.mockResolvedValue({ content: 'updated' })
+        return channelsFetch
+      }
+
+      it('makes no Discord call while the bot keeps the permissions that were refused', async () => {
+        pauseMocks.state.mockResolvedValueOnce('paused')
+        const edit = vi.fn()
+        const channelsFetch = discord(edit)
+
+        await expect(makeServer().editStatusChannelAndMessage({})).resolves.toBe(false)
+        expect(pauseMocks.fingerprint).toHaveBeenCalledWith(guild, 'ch1')
+        expect(pauseMocks.state).toHaveBeenCalledWith('status:s1:ch1:m1', '3072')
+        expect(channelsFetch).not.toHaveBeenCalled()
+        expect(edit).not.toHaveBeenCalled()
+        expect(pauseMocks.record).not.toHaveBeenCalled()
+      })
+
+      it('records a Missing Permissions edit with one log line instead of a stack trace', async () => {
+        const edit = vi.fn().mockRejectedValueOnce(Object.assign(new Error('Missing Permissions'), { code: 50013 }))
+        discord(edit)
+        const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+        const { gmLog } = await import('@gmod/shared/logger.js')
+
+        await expect(makeServer().editStatusChannelAndMessage({})).resolves.toBe(false)
+        expect(pauseMocks.record).toHaveBeenCalledWith('status:s1:ch1:m1', '3072')
+        expect(gmLog).toHaveBeenCalledWith(
+          'status',
+          "Discord refused the status message of server s1 (code 50013). Paused until the bot's permissions " +
+            'in the channel change, or until 2026-12-21T13:00:00.000Z.',
+        )
+        expect(errorSpy).not.toHaveBeenCalled()
+        expect(pauseMocks.clear).not.toHaveBeenCalled()
+      })
+
+      it('still pauses when Redis cannot say when to re-check', async () => {
+        pauseMocks.record.mockResolvedValueOnce(null)
+        discord(vi.fn().mockRejectedValueOnce(Object.assign(new Error('Missing Permissions'), { code: 50013 })))
+        const { gmLog } = await import('@gmod/shared/logger.js')
+
+        await expect(makeServer().editStatusChannelAndMessage({})).resolves.toBe(false)
+        expect(gmLog).toHaveBeenCalledWith(
+          'status',
+          "Discord refused the status message of server s1 (code 50013). Paused until the bot's permissions " +
+            'in the channel change.',
+        )
+      })
+
+      it('retries once the permissions changed, and lifts the pause when Discord accepts', async () => {
+        pauseMocks.state.mockResolvedValueOnce('retry')
+        const edit = vi.fn().mockResolvedValueOnce(undefined)
+        discord(edit)
+        const { gmLog } = await import('@gmod/shared/logger.js')
+
+        await expect(makeServer().editStatusChannelAndMessage({})).resolves.toBe(true)
+        expect(edit).toHaveBeenCalledWith({ content: 'updated' })
+        expect(pauseMocks.clear).toHaveBeenCalledWith('status:s1:ch1:m1')
+        expect(gmLog).toHaveBeenCalledWith(
+          'status',
+          'Status message of server s1 resumed: Discord accepts the edit again.',
+        )
+      })
+
+      it('needs no Redis write for an ordinary successful edit', async () => {
+        discord(vi.fn().mockResolvedValueOnce(undefined))
+
+        await expect(makeServer().editStatusChannelAndMessage({})).resolves.toBe(true)
+        expect(pauseMocks.clear).not.toHaveBeenCalled()
+        expect(pauseMocks.record).not.toHaveBeenCalled()
+      })
+
+      it('does not pause on a permission error before the guild is known', async () => {
+        prismaMock.gm_status.findFirst.mockResolvedValueOnce({ channel: 'ch1', message: 'm1' })
+        resolveDiscordGuildClientMock.mockResolvedValueOnce({
+          guilds: { fetch: vi.fn().mockRejectedValueOnce(Object.assign(new Error('forbidden'), { code: 50001 })) },
+        })
+        vi.spyOn(console, 'error').mockImplementation(() => {})
+
+        await expect(makeServer().editStatusChannelAndMessage({})).resolves.toBe(false)
+        expect(pauseMocks.state).not.toHaveBeenCalled()
+        expect(pauseMocks.record).not.toHaveBeenCalled()
+      })
     })
 
     it('edits the message when everything checks out', async () => {
