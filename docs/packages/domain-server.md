@@ -14,6 +14,8 @@ Discord bridge that lets this package trigger Discord effects without importing 
 - `ServerStatusChannel.ts` — the "server status" Discord channel/message config, validated against
   `@gmod/schema/server/ServerStatusChannelSchema.js`.
 - `serversModels.ts` — Discord-command-facing helpers (autocomplete server lists, etc.).
+- `discordPermissionPause.ts` — stops repeating a Discord call that the bot is not allowed to
+  make (see [Discord permission denials](#discord-permission-denials)).
 - `discordBridge.ts` — **the seam that keeps this package free of `discord.js`.** It exposes
   `setDiscordGuildClientResolver` / `setDiscordStatusMessageBuilder` (called once, from
   `apps/discord/src/main.ts`) and `resolveDiscordGuildClient` / `buildDiscordStatusMessage` (called from here
@@ -43,6 +45,29 @@ own acknowledgement. Entries expire after seven days to bound abandoned cache en
 repeated Discord edits for servers that stay offline. A fresh heartbeat discovered during the sweep
 keeps or restores the message online, including when it arrives during a Discord edit. Redis cache
 failures do not prevent the message edit from being attempted.
+
+## Discord permission denials
+
+Discord can refuse a status message edit with 50013 (Missing Permissions) or 50001 (Missing
+Access). Sending the same call again changes nothing: it only adds an invalid request. Discord bans
+the bot's IP for every community after 10,000 invalid requests in 10 minutes. On 2026-12-21, one
+community's status message was refused every 30 seconds.
+
+After such a denial, Redis records the bot's effective permissions in the channel
+(`discord:permission-pause:status:<server>:<channel>:<message>`). Those permissions are read from
+the gateway cache, so checking them never calls Discord. Later refreshes make no Discord call while
+the permissions are unchanged.
+
+When the permissions change, one edit is tried again. A role change, a channel override or a new
+bot role can each change them. A successful edit removes the record and logs that the message has
+resumed. A new denial records the new permissions instead.
+
+Unchanged permissions are still re-checked after 1 hour, then 6 hours, then every 24 hours, for
+causes the cache cannot show. Each denial writes one log line, without a stack trace.
+
+Missing Access keeps the status record: the message resumes by itself once the bot may see the
+channel again. When Redis is unavailable, the edit is attempted as before. Records expire after
+seven days.
 
 ## Whitelist mode
 
