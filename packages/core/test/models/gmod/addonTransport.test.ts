@@ -225,7 +225,7 @@ describe('authenticated addon dispatcher', () => {
       body: { ig_debug: false },
     })
     await handleAddonRequest(target, request('/servers/s1/config', { debug: true }))
-    expect(mocks.config).toHaveBeenCalledWith(target, { ig_debug: true })
+    expect(mocks.config).toHaveBeenCalledWith(target, { ig_debug: true }, { origin: 'addon' })
   })
 
   it('validates every configuration key and value before an atomic persistence call', async () => {
@@ -246,7 +246,11 @@ describe('authenticated addon dispatcher', () => {
         )
       ).status,
     ).toBe(200)
-    expect(mocks.config).toHaveBeenCalledWith(expect.anything(), { ig_debug: true, ig_adminRank: { superadmin: true } })
+    expect(mocks.config).toHaveBeenCalledWith(
+      expect.anything(),
+      { ig_debug: true, ig_adminRank: { superadmin: true } },
+      { origin: 'addon' },
+    )
   })
 
   it('distinguishes unavailable entitlements from forbidden configuration changes', async () => {

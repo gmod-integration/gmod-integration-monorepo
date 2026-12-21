@@ -408,7 +408,7 @@ export async function handleAddonRequest(server: Server, rawRequest: AddonReques
     const accepted = ServerDashboardSettingsSchema.safeParse(settings)
     if (!accepted.success) return invalid()
     try {
-      return ok(await saveServerDashboardSettings(server, accepted.data))
+      return ok(await saveServerDashboardSettings(server, accepted.data, { origin: 'addon' }))
     } catch (error) {
       if (error instanceof AccessDeniedError)
         return { status: error.status, body: { error: error.code, capability: error.capability } }
