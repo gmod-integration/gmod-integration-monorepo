@@ -299,6 +299,33 @@ describe('addon WebSocket gateway', () => {
     expect(f.socket.send).not.toHaveBeenCalled()
   })
 
+  it('reports a rate-limit cut once so the server guard can count it', async () => {
+    const onRateLimited = vi.fn()
+    const f = fixture({ onRateLimited })
+    f.connection.ready()
+    for (let index = 0; index < 650; index++) await f.connection.receive('{}')
+    expect(f.socket.close).toHaveBeenCalledWith(1008, 'Addon request rate exceeded')
+    expect(onRateLimited).toHaveBeenCalledOnce()
+  })
+
+  it('asks the server guard before dispatching and cuts a temporarily banned server', async () => {
+    const admit = vi.fn().mockResolvedValueOnce(true).mockResolvedValueOnce(false)
+    const f = fixture({ admit })
+    f.connection.ready()
+    await f.connection.receive(f.request('r1'))
+    expect(admit).toHaveBeenCalledWith(JSON.parse(f.request('r1')))
+    expect(f.dispatch).toHaveBeenCalledOnce()
+    await f.connection.receive(f.request('r2'))
+    expect(f.dispatch).toHaveBeenCalledOnce()
+    expect(f.packets().at(-1)).toEqual({
+      action: 'addon.response',
+      id: 'r2',
+      status: 429,
+      body: { error: 'server_temporarily_banned' },
+    })
+    expect(f.socket.close).toHaveBeenCalledWith(1008, 'Server temporarily banned')
+  })
+
   it('starts a fresh rate window after ten seconds', async () => {
     let now = 0
     const f = fixture({ now: () => now })

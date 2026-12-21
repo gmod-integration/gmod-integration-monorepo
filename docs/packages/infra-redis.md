@@ -31,6 +31,29 @@ Collection is best effort: offline Redis is skipped, and a 250 ms wait limit plu
 commands prevents a stalled metrics store from accumulating work. Traffic can be undercounted during
 an outage or saturation; these operational counters are not an exhaustive request ledger.
 
+## Server abuse guard (`src/serverGuard.ts`)
+
+`@gmod/infra-redis/serverGuard.js` holds per-server abuse state shared by every API and websocket
+replica, so limits survive reconnects and load balancing. Signals are recorded only after a server
+proved its token: nobody can get another server banned by spoofing its ID.
+
+- **Inbound signals** (`recordServerSignals`): `request` (> 4800/min, HTTP and websocket combined),
+  `config_push` (> 20/min, see `serverSignalsFor`), `connection` (> 30 per 5 min) and `rate_limited`
+  (the gateway cut a connection for flooding). A signal costs strikes once, when its fixed window
+  first exceeds its limit; `rate_limited` costs 2 strikes on every report.
+- **Temporary ban**: 3 strikes within 15 minutes ban the server for 5 min, then 30 min, 2 h and 24 h
+  for repeat offences within 7 days. The ban is written with `NX` (one ban when replicas race) and
+  published on `ws:server-guard:ban` so each websocket replica closes its socket.
+- **Outbound commands** (`guardOutboundCommand`, called once per `wsSendToServer` job): nothing is sent
+  to a banned server; more than 6000 commands per minute trips a circuit breaker; an idempotent
+  command (`wsEditSetting` for one setting, `wsRefreshPlayerAccess`) repeated with the same payload
+  more than 3 times within 60 s is dropped. A changed value always passes. `firstDrop` lets callers
+  log a streak once.
+
+Limits sit far above normal traffic and every caller fails open on Redis errors. They were added after
+the 2026-12-21 feedback loop, when one server received 528,800 identical `wsEditSetting` in 7.5 hours.
+To lift a ban by hand: `redis-cli DEL ws:guard:<serverID>:ban ws:guard:<serverID>:strikes`.
+
 ## Temporary console viewers (`src/consoleViewers.ts`)
 
 `@gmod/infra-redis/consoleViewers.js` stores one expiring sorted-set member per authenticated dashboard

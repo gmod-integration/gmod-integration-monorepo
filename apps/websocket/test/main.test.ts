@@ -133,6 +133,24 @@ vi.mock('@gmod/infra-redis', () => ({
 }))
 const recordAddonActivityMock = vi.fn().mockResolvedValue(undefined)
 vi.mock('@gmod/infra-redis/addonTelemetry.js', () => ({ recordAddonActivity: recordAddonActivityMock }))
+const getServerBanMock = vi.fn()
+const recordServerSignalsMock = vi.fn()
+const guardOutboundCommandMock = vi.fn()
+const resetServerGuard = () => {
+  getServerBanMock.mockReset().mockResolvedValue(null)
+  recordServerSignalsMock.mockReset().mockResolvedValue({ ban: null, issued: false })
+  guardOutboundCommandMock.mockReset().mockResolvedValue({ verdict: 'allowed', firstDrop: false })
+}
+resetServerGuard()
+vi.mock('@gmod/infra-redis/serverGuard.js', () => ({
+  SERVER_GUARD_BAN_CHANNEL: 'ws:server-guard:ban',
+  banRetryAfterSeconds: () => 42,
+  getServerBan: getServerBanMock,
+  recordServerSignals: recordServerSignalsMock,
+  guardOutboundCommand: guardOutboundCommandMock,
+  serverSignalsFor: (method: string, endpoint: string) =>
+    method === 'POST' && endpoint.endsWith('/config') ? ['request', 'config_push'] : ['request'],
+}))
 const consoleViewers = new Map<string, Set<string>>()
 const renewConsoleViewerMock = vi.fn(async (serverID: string, viewerID: string) => {
   if (!consoleViewers.has(serverID)) consoleViewers.set(serverID, new Set())
@@ -239,6 +257,7 @@ describe('apps/websocket main()', () => {
   })
 
   beforeEach(() => {
+    resetServerGuard()
     dashboardAccessMock.mockReset().mockResolvedValue(true)
     recordAddonActivityMock.mockClear()
     consoleViewers.clear()
@@ -1209,6 +1228,135 @@ describe('apps/websocket main()', () => {
       })
       expect(ws.close).toHaveBeenCalledWith(1008, 'Session revoked')
       expect(ws.send).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('server abuse guard', () => {
+    const ban = { reason: 'config_push', level: 1, until: Date.UTC(2026, 11, 21, 12) }
+    const request = (id: string, method = 'GET', endpoint = `/servers/${id}`) =>
+      Buffer.from(JSON.stringify({ action: 'addon.request', id: 'guarded', method, endpoint, body: undefined }))
+    const settle = () => new Promise((resolve) => setTimeout(resolve, 0))
+
+    it('subscribes to ban broadcasts', () => {
+      expect(redisSubscriberMock.subscribe).toHaveBeenCalledWith('ws:server-guard:ban')
+    })
+
+    it('refuses the handshake of a banned server with Retry-After, after checking its credentials', async () => {
+      getServerFromIDMock.mockResolvedValueOnce({ isValidToken: () => true })
+      getServerBanMock.mockResolvedValueOnce(ban)
+      expect(await verify({ headers: { id: 'banned', token: 'tok' }, url: '/' })).toEqual([
+        false,
+        429,
+        'Server temporarily banned',
+        { 'Retry-After': '42' },
+      ])
+      expect(getServerBanMock).toHaveBeenCalledWith('banned')
+    })
+
+    it('fails open when the ban cannot be read', async () => {
+      getServerBanMock.mockRejectedValueOnce(new Error('redis down'))
+      await connectServer('guard-unavailable')
+    })
+
+    it('counts connections and closes one that lands during a ban', async () => {
+      recordServerSignalsMock.mockResolvedValueOnce({ ban, issued: false })
+      const ws = await connectServer('reconnecting')
+      await settle()
+      expect(recordServerSignalsMock).toHaveBeenCalledWith('reconnecting', ['connection'])
+      expect(ws.close).toHaveBeenCalledWith(1008, 'Server temporarily banned')
+      expect(gmLogMock).not.toHaveBeenCalledWith('websocket', expect.stringContaining('server_temp_banned'))
+    })
+
+    it('logs the ban once, where it was issued', async () => {
+      recordServerSignalsMock.mockResolvedValueOnce({ ban, issued: true })
+      await connectServer('issuer')
+      await settle()
+      expect(gmLogMock).toHaveBeenCalledWith(
+        'websocket',
+        JSON.stringify({
+          action: 'server_temp_banned',
+          serverID: 'issuer',
+          reason: 'config_push',
+          level: 1,
+          until: '2026-12-21T12:00:00.000Z',
+        }),
+      )
+    })
+
+    it('keeps a server connected when the guard itself fails', async () => {
+      recordServerSignalsMock.mockRejectedValueOnce(new Error('redis down'))
+      const ws = await connectServer('fail-open')
+      await settle()
+      expect(ws.close).not.toHaveBeenCalled()
+    })
+
+    it('classifies every addon request and refuses them once banned', async () => {
+      const id = 'pushing-config'
+      const ws = await connectServer(id)
+      await settle()
+      getServerFromIDMock.mockResolvedValue({
+        getID: () => id,
+        isValidToken: () => true,
+        saveIGSettings: vi.fn(),
+      })
+      await ws.listeners('message')[0](request(id, 'POST', `/servers/${id}/config`), false)
+      expect(recordServerSignalsMock).toHaveBeenLastCalledWith(id, ['request', 'config_push'])
+      recordServerSignalsMock.mockResolvedValueOnce({ ban, issued: false })
+      await ws.listeners('message')[0](request(id), false)
+      expect(recordServerSignalsMock).toHaveBeenLastCalledWith(id, ['request'])
+      expect(ws.close).toHaveBeenCalledWith(1008, 'Server temporarily banned')
+    })
+
+    it('reports a connection cut for flooding as a violation', async () => {
+      const id = 'flooding'
+      const ws = await connectServer(id)
+      await settle()
+      for (let index = 0; index < 601; index++) await ws.listeners('message')[0](Buffer.from('{}'), false)
+      expect(recordServerSignalsMock).toHaveBeenCalledWith(id, ['rate_limited'])
+    })
+
+    it('closes the local socket of a server banned on any replica', async () => {
+      const ws = await connectServer('banned-elsewhere')
+      const other = await connectServer('innocent')
+      await subscriberHandlers.message('ws:server-guard:ban', JSON.stringify({ serverID: 'banned-elsewhere', ...ban }))
+      expect(ws.close).toHaveBeenCalledWith(1008, 'Server temporarily banned')
+      expect(other.close).not.toHaveBeenCalled()
+    })
+
+    it('ignores a malformed ban broadcast', async () => {
+      await subscriberHandlers.message('ws:server-guard:ban', 'null')
+      expect(gmLogMock).toHaveBeenCalledWith('websocket', 'Invalid server ban message', true)
+    })
+
+    it('drops guarded commands and logs only the first drop of a streak', async () => {
+      const ws = await connectServer('looping')
+      const data = { method: 'wsEditSetting', setting: 'ig_maintenance', value: 'false' }
+      gmLogMock.mockClear()
+      guardOutboundCommandMock.mockResolvedValueOnce({ verdict: 'duplicate', firstDrop: true })
+      expect(await capturedWorkers.wsSendToServer.processor({ data: { id: 'looping', data } })).toBe(false)
+      guardOutboundCommandMock.mockResolvedValueOnce({ verdict: 'duplicate', firstDrop: false })
+      expect(await capturedWorkers.wsSendToServer.processor({ data: { id: 'looping', data } })).toBe(false)
+      expect(guardOutboundCommandMock).toHaveBeenCalledWith('looping', data)
+      expect(ws.send).not.toHaveBeenCalledWith(JSON.stringify(data))
+      expect(gmLogMock.mock.calls.filter(([, message]) => message.includes('command_dropped'))).toEqual([
+        [
+          'websocket',
+          JSON.stringify({
+            action: 'command_dropped',
+            serverID: 'looping',
+            method: 'wsEditSetting',
+            reason: 'duplicate',
+          }),
+        ],
+      ])
+    })
+
+    it('still delivers commands when the outbound guard is unavailable', async () => {
+      const ws = await connectServer('guard-down')
+      guardOutboundCommandMock.mockRejectedValueOnce(new Error('redis down'))
+      const data = { method: 'wsRefreshPlayerAccess' }
+      expect(await capturedWorkers.wsSendToServer.processor({ data: { id: 'guard-down', data } })).toBe(true)
+      expect(ws.send).toHaveBeenCalledWith(JSON.stringify(data))
     })
   })
 

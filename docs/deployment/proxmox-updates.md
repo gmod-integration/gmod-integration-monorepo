@@ -153,14 +153,42 @@ systemctl list-timers --all gmod-production-update.timer
 `/var/lib/docker/gmod-production-update/state.json`; diagnostics are private
 under its `logs/` directory because command output can contain sensitive data.
 
-A failed or interrupted update records a blocked state. A rolling failure keeps
-accepted healthy instances serving and cleans up the unaccepted replacement;
-it does not automatically stop every application. A failure while applying
-pending SQL can still require stopping writers for manual recovery. Maintenance
-failures retain the existing stop-all behavior. The timer never blindly restarts
-old binaries after schema changes. Preserve logs and state, inspect Prisma
-history, then perform a reviewed correction or recovery. Deleting state or
-reinitializing is not a recovery procedure.
+A failed or interrupted update recovers by itself on the next timer run; nobody
+has to watch it. The timer first restores one consistent, verified release:
+
+- It cancels any running migration and removes leftover update containers. It
+  also removes any rolling replacement that was never accepted.
+- It reads the Prisma ledger to choose the release that can run on the current
+  schema. Rolling (online-approved) SQL is safe for both releases. In that case
+  the timer keeps the candidate only if every container already runs it
+  healthily; otherwise it restarts the previous release. Maintenance SQL that
+  applied completely rolls forward to the candidate. A maintenance failure
+  before any SQL ran goes back to the previous release.
+- It recreates only the writers that differ from that release. It then checks
+  them with the established-service rules: earlier restarts are tolerated, and
+  a Discord process that has been up for 10 minutes counts as connected.
+- It runs while holding the backup lock, so it never changes containers during
+  a Plakar snapshot.
+
+A release that was rolled back is not retried on every run. It waits 1 hour,
+then 4 hours, then 24 hours between attempts. A newer commit on `main` is a
+different release and deploys immediately. `failed_releases` in the state keeps
+the most recent failures, and `last_recovery` keeps the outcome of the last
+recovery.
+
+A failed recovery attempt waits 5, 15, 60, 180, then 720 minutes before the
+next one (`auto_recovery` in the state). Updates stay paused, after service
+has been restored, in one case only: a migration that never finished or that
+applied partly. That migration may be half applied, so it needs a reviewed
+correction in Prisma history. The timer never guesses which side is safe.
+Deleting state or reinitializing is not a recovery procedure.
+
+`--check` reports `recovery_pending` and changes nothing. `--status` shows
+`auto_recovery`, `last_recovery` and `failed_releases`.
+
+The installed `/usr/local/sbin/gmod-production-update` does not update itself.
+After changing `scripts/proxmox-production-update.py`, reinstall it with the
+`install` line above.
 
 To suspend future checks without terminating an active release:
 

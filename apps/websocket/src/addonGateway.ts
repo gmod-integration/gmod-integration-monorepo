@@ -36,6 +36,10 @@ interface AddonGatewayOptions {
   onActivity?: (activity: { protocol?: 'legacy' | 'acknowledged'; countRequest: boolean }) => Promise<void>
   onConsole?: (text: string) => Promise<void>
   onCommandResult?: (packet: AddonCommandResult) => Promise<void>
+  /** Runs for each authenticated request before dispatch; false means the server is temporarily banned. */
+  admit?: (request: AddonRequest) => Promise<boolean>
+  /** Reported once, when this connection is cut for exceeding its request rate. */
+  onRateLimited?: () => void
   dispatch?: (server: Server, request: AddonRequest) => Promise<AddonResult>
   now?: () => number
   timeoutMs?: number
@@ -126,6 +130,7 @@ export function createAddonGateway(options: AddonGatewayOptions) {
       return
     }
     if (!consume()) {
+      options.onRateLimited?.()
       terminate(1008, 'Addon request rate exceeded')
       return
     }
@@ -198,6 +203,11 @@ export function createAddonGateway(options: AddonGatewayOptions) {
       if (authenticating >= MAX_ACTIVE_REQUESTS) return reply(id, failure(429, 'too_many_requests'))
       const server = await authenticate()
       if (!server || closed) return
+      if (options.admit && !(await options.admit(parsed.data))) {
+        reply(id, failure(429, 'server_temporarily_banned'))
+        terminate(1008, 'Server temporarily banned')
+        return
+      }
       const fingerprint = createHash('sha256').update(JSON.stringify(parsed.data)).digest('hex')
       let previous = recent.get(id)
       if (previous && !previous.pending && now() - previous.createdAt > RECENT_REQUEST_TTL_MS) {

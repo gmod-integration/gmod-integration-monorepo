@@ -110,6 +110,20 @@ describe('atomic dashboard settings', () => {
     expect(order).toEqual(['commit', 'dispatch', 'dispatch'])
     expect(result).toEqual({ settings: { ig_syncBan: true, ig_syncKick: false }, sync: 'pending' })
   })
+  it('never echoes a configuration the game server pushed itself back to it (2026-12-21 feedback loop)', async () => {
+    const pushed = { ig_maintenance: false, ig_verifyOnJoin: false }
+    expect(await saveServerDashboardSettings(server(), pushed, { origin: 'addon' })).toEqual({
+      settings: pushed,
+      sync: 'applied',
+    })
+    expect(mocks.serverUpsert).toHaveBeenCalledTimes(2)
+    expect(mocks.del).toHaveBeenCalledWith(
+      'server:server:setting:ig_verifyOnJoin',
+      'server:server:setting:ig_maintenance',
+    )
+    expect(mocks.enqueue).not.toHaveBeenCalled()
+  })
+
   it('does not invalidate caches or enqueue anything after a rolled-back section', async () => {
     mocks.transaction.mockRejectedValueOnce(new Error('Database failure'))
     await expect(saveServerDashboardSettings(server(), { ig_syncBan: true, ig_syncKick: false })).rejects.toThrow(

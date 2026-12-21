@@ -200,6 +200,25 @@ node_modules/.bin/vitest run apps/websocket/test --config apps/websocket/vitest.
 bun run websocket:dev
 ```
 
+## Server abuse guard
+
+Each game-server connection keeps its in-memory cap (600 frames per 10 s, then close 1008). Since a
+closed server reconnects immediately, the shared [server guard](../packages/infra-redis.md#server-abuse-guard-srcserverguardts)
+adds limits that span replicas and reconnects:
+
+- `verifyClient` refuses a banned server after its credentials check, with HTTP 429 and `Retry-After`.
+- Each connection, each authenticated addon request (config pushes counted apart) and each rate-limit
+  cut are recorded. A request from a banned server gets `429 server_temporarily_banned`, then close 1008.
+- A ban published on `ws:server-guard:ban` closes that server's socket on every replica. It is logged
+  once, as `server_temp_banned`, by the replica that issued it.
+- The `wsSendToServer` worker asks the guard before any permission lookup: commands to a banned server,
+  past the flood breaker or repeating the same idempotent payload are dropped (`command_dropped`,
+  logged once per streak).
+
+The API's `serverValidator` applies the same ban to the HTTP fallback. Guard errors never disconnect a
+server (fail open). Addon config pushes (`/config` over the gateway) are saved with `origin: 'addon'`
+and are never echoed back as `wsEditSetting`, which is what fed the 2026-12-21 loop.
+
 ## Dashboard request budgets
 
 Authenticated dashboard sockets accept text frames up to 16 KiB, at most 30 messages per 10-second

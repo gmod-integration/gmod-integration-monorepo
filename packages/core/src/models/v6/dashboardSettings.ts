@@ -16,7 +16,17 @@ function checkStorage(settings: Record<string, unknown>) {
     throw new Error('A setting exceeds its storage limit')
 }
 
-export async function saveServerDashboardSettings(server: Server, input: unknown) {
+/**
+ * `origin: 'addon'` is the game server reporting its own configuration. Echoing those values back
+ * as wsEditSetting made each push trigger another push: on 2026-12-21 one server received 528,800
+ * of them in 7.5 hours and pinned production at 99% CPU. The addon is already the source; only
+ * dashboard edits are sent to it.
+ */
+export async function saveServerDashboardSettings(
+  server: Server,
+  input: unknown,
+  { origin = 'dashboard' }: { origin?: 'dashboard' | 'addon' } = {},
+) {
   const settings = ServerDashboardSettingsSchema.parse(input)
   checkStorage(settings)
   const access = await resolveGuildAccess(server.guild)
@@ -43,7 +53,7 @@ export async function saveServerDashboardSettings(server: Server, input: unknown
           data: { method: 'wsRefreshPlayerAccess' },
         })
       }
-      if (setting.startsWith('ig_')) {
+      if (setting.startsWith('ig_') && origin === 'dashboard') {
         // Enqueueing does not acknowledge application by the game server.
         sync = 'pending'
         await wsSendToServerQueue.add('wsSendToServer', {

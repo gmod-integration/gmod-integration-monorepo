@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
-"""Coordinated CT115 image updates; migration failures require manual recovery."""
+"""Coordinated CT115 image updates that recover from their own failures.
+
+A failed or interrupted update is brought back to one consistent, verified release by the next timer run:
+the candidate when the live system already runs it healthily, otherwise the previous release. Only SQL that
+may be half applied (a failed migration) keeps updates paused; service is still restored when that is safe.
+"""
 from __future__ import annotations
 
 import argparse
@@ -33,6 +38,18 @@ COUNTS = {'api': 2, 'websocket': 2, 'discord': 1}
 REPOSITORIES = {role: 'ghcr.io/gmod-integration/gmod-integration-' + role for role in ROLES}
 FILES = ('docker-stack.swarm.yml', 'compose.proxmox.yml', 'compose.production.yml', 'compose.live.yml')
 PRIVATE_FILES = ('.env', 'application.env', '.relay.env', 'mariadb.env', 'minio.env', 'cloudflared.env')
+DATASTORES = ('mariadb', 'mongo', 'redis', 'minio')
+# A release that failed is retried after these delays (by failure count): transient causes such as an
+# exhausted Discord session budget heal by themselves, a broken release is not redeployed every 5 minutes.
+RELEASE_RETRY_HOURS = (1, 4, 24)
+# Delay before the next attempt when an automatic recovery itself fails (by attempt count).
+RECOVERY_BACKOFF_MINUTES = (5, 15, 60, 180, 720)
+FAILED_RELEASES_KEPT = 20
+# A Discord singleton running this long without restarting is established; its startup log may have rotated.
+DISCORD_ESTABLISHED_SECONDS = 600
+LEDGER_SCRIPT = """const{getMariaDbConfig}=await import('./packages/config/src/infrastructure.ts');
+const maria=await import('mariadb');const c=await maria.createConnection(getMariaDbConfig());
+try{process.stdout.write(JSON.stringify(await c.query('SELECT migration_name,checksum,finished_at,rolled_back_at FROM _prisma_migrations')))}finally{await c.end()}"""
 
 
 class UpdateError(RuntimeError):
@@ -46,6 +63,31 @@ def require(value, reason):
 
 def now():
     return dt.datetime.now(dt.timezone.utc).isoformat()
+
+
+def utc(value):
+    """Parses our ISO timestamps and Docker's nanosecond `StartedAt` as aware UTC datetimes."""
+    match = re.fullmatch(r'(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)(?:\.\d+)?(?:Z|\+00:00)', value or '')
+    require(match, 'invalid_timestamp')
+    return dt.datetime.strptime(match.group(1), '%Y-%m-%dT%H:%M:%S').replace(tzinfo=dt.timezone.utc)
+
+
+def release_retry_at(state, revision, at):
+    """When a previously failed release may be tried again, or None if it may be tried now."""
+    record = (state.get('failed_releases') or {}).get(revision)
+    if not record:
+        return None
+    hours = RELEASE_RETRY_HOURS[min(record['count'], len(RELEASE_RETRY_HOURS)) - 1]
+    retry = utc(record['last_failed_at_utc']) + dt.timedelta(hours=hours)
+    return retry.isoformat() if retry > at else None
+
+
+def record_failed_release(state, revision, reason, at):
+    failures = state.setdefault('failed_releases', {})
+    count = failures.get(revision, {}).get('count', 0) + 1
+    failures[revision] = {'count': count, 'last_failed_at_utc': at.isoformat(), 'reason': reason}
+    for stale in sorted(failures, key=lambda key: failures[key]['last_failed_at_utc'])[:-FAILED_RELEASES_KEPT]:
+        del failures[stale]
 
 
 def inspect_release(inspected_by_role):
@@ -210,7 +252,11 @@ class Updater:
     def check(self, apply=False):
         self.target()
         state = self.status()
-        require(state['status'] not in ('blocked', 'maintenance', 'rolling'), 'manual_recovery_required')
+        if state['status'] in ('blocked', 'maintenance', 'rolling'):
+            # `blocked` is a failed update; `rolling`/`maintenance` one interrupted before it could record that.
+            if not apply:
+                return {'status': 'recovery_pending', 'reason': state.get('reason') or 'interrupted_' + state['status']}
+            return self.recover(state)
         require(state['status'] == 'ready', 'initialize_before_updating')
         runtime = self.runtime()
         try:
@@ -221,6 +267,10 @@ class Updater:
             raise
         if release == state.get('selected'):
             return {'status': 'unchanged', 'revision': release['revision']}
+        retry_at = release_retry_at(state, release['revision'], dt.datetime.now(dt.timezone.utc))
+        if retry_at:
+            return {'status': 'waiting', 'reason': 'failed_release_cooldown', 'revision': release['revision'],
+                    'retry_after_utc': retry_at}
         self.verify_provenance(release, state)
         expected = self.expected_migrations(release['images']['api'])
         metadata = self.image_metadata(release['images']['api'])
@@ -281,6 +331,98 @@ class Updater:
                 write_json(self.state_file, state)
                 raise UpdateError(reason) from error
         return {'status': 'updated', 'revision': release['revision'], **plan}
+
+    def recover(self, state):
+        """Brings a failed or interrupted update back to one consistent, verified release, without a human.
+
+        Online-approved (rolling) SQL runs under both releases, so the previous binaries are always safe
+        there. Maintenance SQL may not be readable by them: the migration ledger decides which side is
+        safe. A migration left unfinished can be half applied; that alone keeps updates paused.
+        """
+        at = dt.datetime.now(dt.timezone.utc)
+        attempts = state.get('auto_recovery') or {}
+        if attempts.get('next_attempt_at_utc') and utc(attempts['next_attempt_at_utc']) > at:
+            return {'status': 'waiting', 'reason': 'recovery_backoff', 'retry_after_utc': attempts['next_attempt_at_utc']}
+        reason = state.get('reason') or 'interrupted_' + state['status']
+        failed = state.get('candidate')
+        previous = self.current.resolve(strict=True)
+        candidate = Path(state['candidate_bundle']) if state.get('candidate_bundle') else None
+        try:
+            if candidate is not None:
+                require(candidate.name == 'bundle' and candidate.parent.parent == self.releases.resolve()
+                        and candidate.is_dir() and not candidate.is_symlink(), 'unexpected_candidate_bundle')
+            # Never recreate containers under a running snapshot; a busy lock is just another retry.
+            with self.backup_lock():
+                self.cancel_migration()
+                self.remove_update_tasks()
+                self._rolling_unaccepted, self._rolling_state = set(state.get('rolling_unaccepted') or []), None
+                self.cleanup_rolling()
+                target, sql_needs_review = self.recovery_target(state.get('migration_plan') or {}, previous, candidate)
+                self._stores = {x['Id']: x for role in DATASTORES for x in self.service_containers(role)}
+                # Recreates only the writers that differ from the target bundle, and drops spare replicas.
+                self.start_writers(target)
+                self.verify_apps(target, fresh=False)
+                if target != previous:
+                    self.switch(target)
+            # Service runs again; only a review of the unfinished migration can let updates continue.
+            require(not sql_needs_review, 'unfinished_migration_needs_review')
+        except BaseException as error:
+            count = attempts.get('attempts', 0) + 1
+            delay = dt.timedelta(minutes=RECOVERY_BACKOFF_MINUTES[min(count, len(RECOVERY_BACKOFF_MINUTES)) - 1])
+            state.update(status='blocked', reason=reason, auto_recovery={
+                'attempts': count, 'last_attempt_at_utc': at.isoformat(),
+                'last_error': str(error) if isinstance(error, UpdateError) else type(error).__name__,
+                'next_attempt_at_utc': (at + delay).isoformat()})
+            write_json(self.state_file, state)
+            raise
+        adopted = target == candidate
+        if adopted:
+            state.update(selected=failed, baseline_only=False, deployed_bundle=str(candidate), last_success_at_utc=now())
+        elif failed:
+            record_failed_release(state, failed['revision'], reason, at)
+        state['last_recovery'] = {'at_utc': at.isoformat(), 'reason': reason, 'kept': 'candidate' if adopted else 'previous',
+                                  'failed_revision': failed and failed['revision']}
+        state['status'] = 'ready'
+        for key in ('reason', 'failed_at_utc', 'candidate', 'candidate_bundle', 'auto_recovery', 'rolling_unaccepted'):
+            state.pop(key, None)
+        write_json(self.state_file, state)
+        return {'status': 'recovered', 'kept': state['last_recovery']['kept'], 'revision': state['selected']['revision']}
+
+    def recovery_target(self, plan, previous, candidate):
+        """The bundle that is safe to run on the current schema, and whether SQL needs a review."""
+        pending = set(plan.get('pending') or [])
+        rows = self.ledger_via(previous) if pending else []
+        unfinished = any(not row.get('finished_at') and not row.get('rolled_back_at') for row in rows)
+        applied = pending & {row['migration_name'] for row in rows if row.get('finished_at') and not row.get('rolled_back_at')}
+        if plan.get('mode', 'rolling') == 'rolling' or (not applied and not unfinished):
+            adopt = candidate is not None and not unfinished and self.adoptable(candidate)
+            return (candidate if adopt else previous), unfinished
+        # Applied maintenance SQL is not readable by the previous binaries: only a complete one rolls forward.
+        require(not unfinished and applied == pending and candidate is not None, 'unfinished_migration_needs_review')
+        return candidate, False
+
+    def adoptable(self, bundle):
+        """Whether every production container already runs `bundle`, healthy and as configured."""
+        try:
+            self.runtime(bundle)
+            return True
+        except UpdateError:
+            return False
+
+    def ledger_via(self, bundle):
+        """Reads the migration ledger with a one-off API container: writers may be stopped."""
+        return json.loads(self.compose(bundle, 'run', '--rm', '--no-deps', '--pull', 'never', '--name',
+                                       'gmod-production-update-guard', '--entrypoint', 'bun', 'api', '-e',
+                                       LEDGER_SCRIPT, timeout=120))
+
+    def remove_update_tasks(self):
+        """Removes one-off migration/guard containers an interrupted run left behind (runtime() refuses them)."""
+        raw = self.docker('ps', '-aq', '--filter', 'name=^/gmod-production-update-(migrate|guard)$').decode().split()
+        for item in json.loads(self.docker('inspect', *raw)) if raw else []:
+            labels = item['Config'].get('Labels') or {}
+            require(labels.get('com.docker.compose.project') == self.project
+                    and str(labels.get('com.docker.compose.oneoff')).lower() == 'true', 'refuse_unowned_update_task')
+            self.docker('rm', '--force', item['Id'], timeout=60)
 
     def target(self):
         private_dir(self.state_dir)
@@ -347,8 +489,8 @@ class Updater:
             require(forward.get('status') in ('ahead', 'identical')
                     and forward.get('merge_base_commit', {}).get('sha') == selected, 'automatic_code_downgrade_refused')
 
-    def runtime(self):
-        bundle = self.current.resolve(strict=True)
+    def runtime(self, bundle=None):
+        bundle = bundle or self.current.resolve(strict=True)
         config = self.render(bundle)
         require(config.get('name') == 'gmod-production', 'wrong_compose_project')
         services = config['services']
@@ -392,10 +534,7 @@ process.stdout.write(fs.existsSync(p)?fs.readFileSync(p,'utf8'):'null');"""
         return json.loads(self.docker('run', '--rm', '--network', 'none', '--read-only', '--entrypoint', 'bun', image, '-e', script))
 
     def current_ledger(self, api_id):
-        script = """const{getMariaDbConfig}=await import('./packages/config/src/infrastructure.ts');
-const maria=await import('mariadb');const c=await maria.createConnection(getMariaDbConfig());
-try{process.stdout.write(JSON.stringify(await c.query('SELECT migration_name,checksum,finished_at,rolled_back_at FROM _prisma_migrations')))}finally{await c.end()}"""
-        return json.loads(self.docker('exec', api_id, 'bun', '-e', script, timeout=60))
+        return json.loads(self.docker('exec', api_id, 'bun', '-e', LEDGER_SCRIPT, timeout=60))
 
     def schema(self, bundle, image):
         script = """const{ConfigSchema}=await import('./packages/config/src/schema.ts');
@@ -632,7 +771,8 @@ esac
         script = "const t=setTimeout(()=>process.exit(1),3000);const s=require('node:net').connect(%d,'127.0.0.1',()=>{clearTimeout(t);s.end();process.exit(0)});s.on('error',()=>process.exit(1));" % port
         self.docker('exec', container, 'bun', '-e', script, timeout=8)
 
-    def verify_apps(self, bundle):
+    def verify_apps(self, bundle, fresh=True):
+        """`fresh=False` accepts containers already established before this run (automatic recovery)."""
         from http.client import HTTPConnection
         deadline = time.monotonic() + 90
         expected = self.render(bundle)['services']
@@ -644,7 +784,8 @@ esac
                 for role, count in COUNTS.items():
                     matches = [x for x in items if (x['Config'].get('Labels') or {}).get('com.docker.compose.service') == role]
                     require(len(matches) == count and all(x['State']['Running'] and not x['State'].get('OOMKilled')
-                            and x.get('RestartCount', 0) == 0 and x['Config']['Image'] == expected[role]['image']
+                            and not x['State'].get('Restarting') and (not fresh or x.get('RestartCount', 0) == 0)
+                            and x['Config']['Image'] == expected[role]['image']
                             for x in matches), 'candidate_app_not_stable')
                     if role in ('api', 'websocket'):
                         for item in matches:
@@ -674,7 +815,9 @@ esac
                         connection.close()
                 discord = next(x for x in items if (x['Config'].get('Labels') or {}).get('com.docker.compose.service') == 'discord')
                 logs = self.docker('logs', '--since', discord['State']['StartedAt'], '--tail', '10000', discord['Id'])
-                require(b'Ready on main with ' in logs, 'main_discord_not_ready')
+                established = (not fresh and dt.datetime.now(dt.timezone.utc) - utc(discord['State']['StartedAt'])
+                               >= dt.timedelta(seconds=DISCORD_ESTABLISHED_SECONDS))
+                require(b'Ready on main with ' in logs or established, 'main_discord_not_ready')
                 selected = tuple(sorted(x['Id'] for x in items))
                 if selected != stable_ids:
                     stable_ids, stable_since = selected, time.monotonic()

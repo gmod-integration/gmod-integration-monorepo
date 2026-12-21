@@ -27,6 +27,15 @@ import { connectPrisma, gracefulShutdownPrisma } from '@gmod/infra-prisma'
 import redis, { gracefulShutdownRedis } from '@gmod/infra-redis'
 import { recordAddonActivity } from '@gmod/infra-redis/addonTelemetry.js'
 import {
+  SERVER_GUARD_BAN_CHANNEL,
+  banRetryAfterSeconds,
+  getServerBan,
+  guardOutboundCommand,
+  recordServerSignals,
+  serverSignalsFor,
+  type ServerSignal,
+} from '@gmod/infra-redis/serverGuard.js'
+import {
   CONSOLE_STREAM_CHANGED_CHANNEL,
   readConsoleViewers,
   removeConsoleViewer,
@@ -162,6 +171,29 @@ async function mayDispatchServerData(id: string, data: any) {
   return true
 }
 
+const commandMethod = (data: any) => (typeof data?.method === 'string' ? data.method.slice(0, 64) : 'unknown')
+
+/** Records what an authenticated server did; false once it is banned. Fails open on guard errors. */
+async function admitServer(serverID: string, signals: ServerSignal[]) {
+  try {
+    const outcome = await recordServerSignals(serverID, signals)
+    if (outcome.issued)
+      gmLog(
+        'websocket',
+        JSON.stringify({
+          action: 'server_temp_banned',
+          serverID,
+          reason: outcome.ban.reason,
+          level: outcome.ban.level,
+          until: new Date(outcome.ban.until).toISOString(),
+        }),
+      )
+    return !outcome.ban
+  } catch {
+    return true
+  }
+}
+
 function wsSendToServer(id: string, data: any) {
   const client = clients.server.find((client) => client.id === id)
 
@@ -171,14 +203,7 @@ function wsSendToServer(id: string, data: any) {
 
   const stringData = JSON.stringify(data)
 
-  gmLog(
-    'websocket',
-    JSON.stringify({
-      action: 'command_dispatched',
-      serverID: id,
-      method: typeof data?.method === 'string' ? data.method.slice(0, 64) : 'unknown',
-    }),
-  )
+  gmLog('websocket', JSON.stringify({ action: 'command_dispatched', serverID: id, method: commandMethod(data) }))
   client.ws.send(stringData)
 
   return true
@@ -446,6 +471,16 @@ export async function main() {
       }
       return
     }
+    if (channel === SERVER_GUARD_BAN_CHANNEL) {
+      try {
+        const { serverID } = JSON.parse(payload)
+        for (const server of clients.server.filter((candidate) => candidate.id === serverID))
+          server.ws.close(1008, 'Server temporarily banned')
+      } catch {
+        gmLog('websocket', 'Invalid server ban message', true)
+      }
+      return
+    }
     if (channel === AUTH_SESSION_REVOCATION_CHANNEL) {
       try {
         const { sessionID } = JSON.parse(payload)
@@ -521,6 +556,7 @@ export async function main() {
   await wsSendToServerSubscriber.subscribe(AUTH_SESSION_REVOCATION_CHANNEL)
   await wsSendToServerSubscriber.subscribe(DISCORD_GUILD_PERMISSIONS_CHANNEL)
   await wsSendToServerSubscriber.subscribe(CONSOLE_STREAM_CHANGED_CHANNEL)
+  await wsSendToServerSubscriber.subscribe(SERVER_GUARD_BAN_CHANNEL)
 
   wss = new WebSocketServer({
     maxPayload: ADDON_MAX_FRAME_BYTES,
@@ -534,6 +570,9 @@ export async function main() {
         try {
           const server = await getServerFromID(id)
           if (!server || !server.isValidToken(token)) return cb(false, 401, 'Unauthorized')
+          const ban = await getServerBan(id).catch(() => null)
+          if (ban)
+            return cb(false, 429, 'Server temporarily banned', { 'Retry-After': String(banRetryAfterSeconds(ban)) })
           verifiedHandshakes.set(info.req, { kind: 'server', serverID: id, token })
           gmLog('websocket', 'Authorized server ' + id)
           return cb(true)
@@ -601,6 +640,10 @@ export async function main() {
         version: req.headers['gmod-integrations-version'],
         countRequest: false,
       })
+      // Reconnect storms count too. A ban issued meanwhile on another replica also lands here.
+      void admitServer(id, ['connection']).then((admitted) => {
+        if (!admitted) ws.close(1008, 'Server temporarily banned')
+      })
 
       const refreshPresence = () => {
         void client.presence.refresh().catch(() => {
@@ -648,6 +691,8 @@ export async function main() {
           )
         },
         onCommandResult: (packet) => acceptAddonCommandResult(id, packet),
+        admit: (request) => admitServer(id, serverSignalsFor(request.method, request.endpoint)),
+        onRateLimited: () => void admitServer(id, ['rate_limited']),
       })
       ws.on('message', (message: Buffer, binary: boolean) => addon.receive(message, binary))
       ws.once('close', () => addon.close())
@@ -784,6 +829,21 @@ export async function main() {
   wsSendToServerWorker = new Worker(
     wsSendToServerQueue.name,
     async (job) => {
+      // Before any permission lookup: a flood must not turn into database load.
+      const guard = await guardOutboundCommand(job.data.id, job.data.data).catch(() => undefined)
+      if (guard && guard.verdict !== 'allowed') {
+        if (guard.firstDrop)
+          gmLog(
+            'websocket',
+            JSON.stringify({
+              action: 'command_dropped',
+              serverID: job.data.id,
+              method: commandMethod(job.data.data),
+              reason: guard.verdict,
+            }),
+          )
+        return false
+      }
       if (!(await mayDispatchServerData(job.data.id, job.data.data))) return false
       const sentLocally = wsSendToServer(job.data.id, job.data.data)
       if (sentLocally) {

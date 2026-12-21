@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import contextlib
 import copy
+import datetime as dt
 import importlib.util
 import io
 import json
@@ -282,6 +283,12 @@ class CoordinatedUpdateTests(unittest.TestCase):
             'start_writers': operation('start_writers'),
             'verify_apps': operation('verify_apps'),
             'switch': operation('switch'),
+            # Automatic recovery boundaries.
+            'remove_update_tasks': operation('remove_update_tasks'),
+            'cleanup_rolling': operation('cleanup_rolling'),
+            'ledger_via': lambda *args: [ledger()],
+            'adoptable': lambda *args: False,
+            'service_containers': lambda *args, **kwargs: [],
         }
         for name, effect in overrides.items():
             patcher = mock.patch.object(self.runtime, name, side_effect=effect, create=True)
@@ -398,24 +405,185 @@ class CoordinatedUpdateTests(unittest.TestCase):
         self.assertNotIn('migrate', self.names())
         self.assertEqual(self.runtime.status()['selected'], self.baseline)
 
-    def test_failed_migration_blocks_future_runs_even_when_a_newer_package_appears(self):
+    def fail_update(self, operation='migrate'):
         self.initialize()
         self.available_release()
-        self.mocks['migrate'].side_effect = update.UpdateError('migration_failed')
+        original = self.mocks[operation].side_effect
+        self.mocks[operation].side_effect = update.UpdateError('fixture_' + operation + '_failed')
         with self.assertRaises(update.UpdateError):
             self.runtime.check(apply=True)
-        self.assertNotIn('start_writers', self.names())
-        self.assertNotIn('switch', self.names())
         self.assertEqual(self.runtime.status()['status'], 'blocked')
-        self.assertEqual(self.runtime.status()['selected'], self.baseline)
+        self.mocks[operation].side_effect = original
         self.events.clear()
-        self.mocks['candidate'].return_value = {'revision': 'c' * 40, 'images': self.next_release['images']}
-        self.mocks['candidate'].reset_mock()
-        with self.assertRaises(update.UpdateError):
-            self.runtime.check(apply=True)
+        for operation_mock in self.mocks.values():
+            operation_mock.reset_mock()
+
+    def test_failed_maintenance_migration_is_recovered_on_the_previous_release_without_retrying_it(self):
+        # Maintenance mode: the candidate's SQL was never applied, so the previous binaries are safe.
+        self.fail_update('migrate')
+        result = self.runtime.check(apply=True)
+        self.assertEqual(result, {'status': 'recovered', 'kept': 'previous', 'revision': REVISION})
         self.mocks['candidate'].assert_not_called()
         self.assertNotIn('backup', self.names())
         self.assertNotIn('migrate', self.names())
+        self.assertNotIn('switch', self.names())
+        self.assertEqual(self.events[-3:], [('start_writers', (self.bundle,)), ('verify_apps', (self.bundle,)),
+                                            ('backup_unlock', ())])
+        self.assertIn(('backup_lock', ()), self.events)
+        self.assertEqual(self.mocks['verify_apps'].call_args.kwargs, {'fresh': False})
+        state = self.runtime.status()
+        self.assertEqual(state['status'], 'ready')
+        self.assertEqual(state['selected'], self.baseline)
+        self.assertNotIn('candidate', state)
+        self.assertEqual(state['failed_releases'][NEXT_REVISION]['count'], 1)
+        self.assertEqual(state['last_recovery']['kept'], 'previous')
+        # The failed release waits for its cool-down instead of being redeployed every five minutes.
+        self.events.clear()
+        result = self.runtime.check(apply=True)
+        self.assertEqual((result['status'], result['reason']), ('waiting', 'failed_release_cooldown'))
+        self.assertNotIn('backup', self.names())
+        # A newer commit on main is a different release and is tried at once.
+        self.mocks['candidate'].return_value = {'revision': 'c' * 40, 'images': self.next_release['images']}
+        self.assertEqual(self.runtime.check(apply=True)['status'], 'updated')
+        self.assertIn('backup', self.names())
+
+    def test_failed_release_is_retried_after_its_cool_down(self):
+        self.fail_update('migrate')
+        self.runtime.check(apply=True)
+        state = self.runtime.status()
+        two_hours_ago = dt.datetime.now(dt.timezone.utc) - dt.timedelta(hours=2)
+        state['failed_releases'][NEXT_REVISION]['last_failed_at_utc'] = two_hours_ago.isoformat()
+        update.write_json(self.runtime.state_file, state)
+        self.events.clear()
+        self.assertEqual(self.runtime.check(apply=True)['status'], 'updated')
+
+    def test_applied_maintenance_sql_rolls_forward_to_the_candidate(self):
+        self.fail_update('verify_apps')
+        self.mocks['ledger_via'].side_effect = lambda *args: [ledger(), ledger('20261126_added_column', 'b' * 64)]
+        result = self.runtime.check(apply=True)
+        self.assertEqual(result, {'status': 'recovered', 'kept': 'candidate', 'revision': NEXT_REVISION})
+        self.assertIn(('start_writers', (self.staged,)), self.events)
+        self.assertEqual(self.events[-2:], [('switch', (self.staged,)), ('backup_unlock', ())])
+        state = self.runtime.status()
+        self.assertEqual((state['status'], state['selected']), ('ready', self.next_release))
+        self.assertEqual(state['deployed_bundle'], str(self.staged))
+        self.assertNotIn('failed_releases', state)
+
+    def test_unfinished_migration_stays_paused_with_growing_backoff(self):
+        self.fail_update('migrate')
+        self.mocks['ledger_via'].side_effect = lambda *args: [ledger(), ledger('20261126_added_column', 'b' * 64, finished=False)]
+        with self.assertRaisesRegex(update.UpdateError, 'unfinished_migration_needs_review'):
+            self.runtime.check(apply=True)
+        self.assertNotIn('start_writers', self.names())
+        state = self.runtime.status()
+        self.assertEqual(state['status'], 'blocked')
+        self.assertEqual(state['auto_recovery']['attempts'], 1)
+        self.assertEqual(state['auto_recovery']['last_error'], 'unfinished_migration_needs_review')
+        waited = update.utc(state['auto_recovery']['next_attempt_at_utc']) - update.utc(state['auto_recovery']['last_attempt_at_utc'])
+        self.assertEqual(waited, dt.timedelta(minutes=5))
+        # Before the backoff expires nothing is touched.
+        self.events.clear()
+        self.assertEqual(self.runtime.check(apply=True)['reason'], 'recovery_backoff')
+        self.assertEqual(self.events, [])
+        # The next attempt waits longer.
+        state['auto_recovery']['next_attempt_at_utc'] = '2000-01-01T00:00:00+00:00'
+        update.write_json(self.runtime.state_file, state)
+        with self.assertRaises(update.UpdateError):
+            self.runtime.check(apply=True)
+        state = self.runtime.status()
+        self.assertEqual(state['auto_recovery']['attempts'], 2)
+        waited = update.utc(state['auto_recovery']['next_attempt_at_utc']) - update.utc(state['auto_recovery']['last_attempt_at_utc'])
+        self.assertEqual(waited, dt.timedelta(minutes=15))
+
+    def test_recovery_waits_for_a_running_backup_without_touching_containers(self):
+        self.fail_update('migrate')
+        self.mocks['backup_lock'].side_effect = update.UpdateError('backup_in_progress_retry_later')
+        with self.assertRaisesRegex(update.UpdateError, 'backup_in_progress_retry_later'):
+            self.runtime.check(apply=True)
+        self.assertEqual([name for name in self.names() if name != 'backup_lock'], [])
+        state = self.runtime.status()
+        self.assertEqual((state['status'], state['auto_recovery']['last_error']), ('blocked', 'backup_in_progress_retry_later'))
+
+    def test_partially_applied_maintenance_sql_is_never_guessed(self):
+        self.fail_update('migrate')
+        self.mocks['expected_migrations'].side_effect = lambda *args: {
+            '0_initial': 'a' * 64, '20261126_added_column': 'b' * 64, '20261127_index': 'c' * 64}
+        state = self.runtime.status()
+        state['migration_plan'] = {'mode': 'maintenance', 'pending': ['20261126_added_column', '20261127_index']}
+        update.write_json(self.runtime.state_file, state)
+        self.mocks['ledger_via'].side_effect = lambda *args: [ledger(), ledger('20261126_added_column', 'b' * 64)]
+        with self.assertRaisesRegex(update.UpdateError, 'unfinished_migration_needs_review'):
+            self.runtime.check(apply=True)
+        self.assertNotIn('start_writers', self.names())
+
+    def test_interrupted_rolling_update_adopts_a_candidate_that_already_runs_healthily(self):
+        # The 2026-12-17 incident: every container ran the candidate, only the bookkeeping was left behind.
+        self.fail_update('verify_apps')
+        state = self.runtime.status()
+        state.update(status='rolling', migration_plan={'mode': 'rolling', 'pending': []})
+        state.pop('reason')
+        update.write_json(self.runtime.state_file, state)
+        self.mocks['adoptable'].side_effect = lambda bundle: bundle == self.staged
+        self.assertEqual(self.runtime.check(apply=False),
+                         {'status': 'recovery_pending', 'reason': 'interrupted_rolling'})
+        self.assertEqual(self.runtime.check(apply=True)['kept'], 'candidate')
+        self.mocks['ledger_via'].assert_not_called()
+        state = self.runtime.status()
+        self.assertEqual((state['status'], state['selected']), ('ready', self.next_release))
+        self.assertEqual(state['last_recovery']['reason'], 'interrupted_rolling')
+
+    def test_rolling_failure_returns_to_the_previous_release_when_the_candidate_is_not_whole(self):
+        self.fail_update('verify_apps')
+        state = self.runtime.status()
+        state.update(migration_plan={'mode': 'rolling', 'pending': ['20261126_added_column']},
+                     rolling_unaccepted=['spare-api'])
+        update.write_json(self.runtime.state_file, state)
+        self.runtime._stores = None
+        self.mocks['service_containers'].side_effect = lambda role, **kwargs: (
+            [{'Id': role + '-1'}] if role in update.DATASTORES else [])
+        self.assertEqual(self.runtime.check(apply=True)['kept'], 'previous')
+        self.assertEqual(self.runtime._rolling_unaccepted, {'spare-api'})
+        self.assertIn('cleanup_rolling', self.names())
+        self.assertEqual(set(self.runtime._stores), {'mariadb-1', 'mongo-1', 'redis-1', 'minio-1'})
+        self.assertNotIn('rolling_unaccepted', self.runtime.status())
+
+    def test_rolling_failure_with_unfinished_online_sql_restores_service_then_pauses(self):
+        self.fail_update('migrate')
+        state = self.runtime.status()
+        state['migration_plan'] = {'mode': 'rolling', 'pending': ['20261126_added_column']}
+        update.write_json(self.runtime.state_file, state)
+        self.mocks['ledger_via'].side_effect = lambda *args: [ledger(), ledger('20261126_added_column', 'b' * 64, finished=False)]
+        with self.assertRaisesRegex(update.UpdateError, 'unfinished_migration_needs_review'):
+            self.runtime.check(apply=True)
+        # Online SQL keeps the previous binaries safe: service comes back even though updates stay paused.
+        self.assertIn(('start_writers', (self.bundle,)), self.events)
+        self.assertEqual(self.runtime.status()['status'], 'blocked')
+
+    def test_recovery_refuses_a_candidate_bundle_outside_the_releases(self):
+        self.fail_update('migrate')
+        state = self.runtime.status()
+        state['candidate_bundle'] = str(self.root)
+        update.write_json(self.runtime.state_file, state)
+        with self.assertRaisesRegex(update.UpdateError, 'unexpected_candidate_bundle'):
+            self.runtime.check(apply=True)
+        self.assertNotIn('start_writers', self.names())
+
+    def test_recovery_failure_is_recorded_even_for_non_update_errors(self):
+        self.fail_update('migrate')
+        self.mocks['start_writers'].side_effect = OSError('fixture_socket')
+        with self.assertRaises(OSError):
+            self.runtime.check(apply=True)
+        self.assertEqual(self.runtime.status()['auto_recovery']['last_error'], 'OSError')
+
+    def test_recovery_without_a_staged_candidate_keeps_the_previous_release(self):
+        self.fail_update('migrate')
+        state = self.runtime.status()
+        for key in ('candidate', 'candidate_bundle', 'migration_plan'):
+            state.pop(key)
+        update.write_json(self.runtime.state_file, state)
+        self.mocks['adoptable'].side_effect = AssertionError('nothing to adopt')
+        self.assertEqual(self.runtime.check(apply=True), {'status': 'recovered', 'kept': 'previous', 'revision': REVISION})
+        self.assertIsNone(self.runtime.status()['last_recovery']['failed_revision'])
 
     def test_initialization_cannot_clear_failure_block(self):
         self.initialize()
@@ -751,6 +919,102 @@ class CandidateAcceptanceTests(unittest.TestCase):
             with self.subTest(change=change), self.assertRaises(update.UpdateError):
                 self.runtime.verify_apps(Path('/fixture/bundle'))
             self.rows = saved
+
+    def test_recovery_accepts_established_replicas_but_never_a_restarting_one(self):
+        self.rows[0]['RestartCount'] = 3
+        self.runtime.verify_apps(Path('/fixture/bundle'), fresh=False)
+        self.rows[0]['State']['Restarting'] = True
+        self.clock = 0
+        with self.assertRaises(update.UpdateError):
+            self.runtime.verify_apps(Path('/fixture/bundle'), fresh=False)
+
+    def test_recovery_accepts_an_established_discord_whose_ready_line_rotated_out(self):
+        self.log_bytes = b'[DISCORD] Updated custom status\n'
+        self.runtime.verify_apps(Path('/fixture/bundle'), fresh=False)
+        for row in self.rows:
+            row['State']['StartedAt'] = update.now()
+        self.clock = 0
+        with self.assertRaises(update.UpdateError):
+            self.runtime.verify_apps(Path('/fixture/bundle'), fresh=False)
+        self.clock = 0
+        with self.assertRaises(update.UpdateError):
+            self.runtime.verify_apps(Path('/fixture/bundle'))
+
+
+class RecoveryHelpersTests(unittest.TestCase):
+    def setUp(self):
+        self.runtime = update.Updater()
+        self.at = dt.datetime(2026, 12, 21, 12, tzinfo=dt.timezone.utc)
+
+    def test_timestamps_from_docker_and_state_parse_as_utc(self):
+        for value in ('2026-12-19T18:55:33.222149218Z', '2026-12-19T18:55:33Z', '2026-12-19T18:55:33.5+00:00'):
+            with self.subTest(value=value):
+                self.assertEqual(update.utc(value), dt.datetime(2026, 12, 19, 18, 55, 33, tzinfo=dt.timezone.utc))
+        for value in (None, '', '2026-12-19 18:55:33', '2026-12-19T18:55:33+02:00'):
+            with self.subTest(value=value), self.assertRaisesRegex(update.UpdateError, 'invalid_timestamp'):
+                update.utc(value)
+
+    def test_failed_release_cool_down_grows_and_caps_at_a_day(self):
+        self.assertIsNone(update.release_retry_at({}, 'a' * 40, self.at))
+        for count, hours in ((1, 1), (2, 4), (3, 24), (9, 24)):
+            state = {'failed_releases': {'a' * 40: {'count': count, 'last_failed_at_utc': self.at.isoformat()}}}
+            with self.subTest(count=count):
+                self.assertEqual(update.release_retry_at(state, 'a' * 40, self.at),
+                                 (self.at + dt.timedelta(hours=hours)).isoformat())
+                self.assertIsNone(update.release_retry_at(state, 'a' * 40, self.at + dt.timedelta(hours=hours)))
+
+    def test_failed_releases_count_repeats_and_keep_only_the_most_recent(self):
+        state = {}
+        update.record_failed_release(state, 'a' * 40, 'rolling_failed', self.at)
+        update.record_failed_release(state, 'a' * 40, 'rolling_failed', self.at)
+        self.assertEqual(state['failed_releases']['a' * 40]['count'], 2)
+        for index in range(update.FAILED_RELEASES_KEPT + 5):
+            update.record_failed_release(state, format(index, '040x'), 'x', self.at + dt.timedelta(minutes=index + 1))
+        self.assertEqual(len(state['failed_releases']), update.FAILED_RELEASES_KEPT)
+        self.assertNotIn('a' * 40, state['failed_releases'])
+        self.assertIn(format(update.FAILED_RELEASES_KEPT + 4, '040x'), state['failed_releases'])
+
+    def test_ledger_is_read_by_a_one_off_container_of_the_given_bundle(self):
+        with mock.patch.object(self.runtime, 'compose', return_value=json.dumps([ledger()]).encode()) as compose:
+            self.assertEqual(self.runtime.ledger_via(Path('/fixture/bundle')), [ledger()])
+        args = compose.call_args.args
+        self.assertEqual(args[:2], (Path('/fixture/bundle'), 'run'))
+        self.assertIn('gmod-production-update-guard', args)
+        self.assertEqual(args[-1], update.LEDGER_SCRIPT)
+
+    def test_leftover_update_tasks_are_removed_only_when_they_are_ours(self):
+        owned = {'Id': 'task-1', 'Config': {'Labels': {'com.docker.compose.project': 'gmod-production',
+                                                      'com.docker.compose.oneoff': 'True'}}}
+        calls = []
+
+        def docker(*args, **kwargs):
+            calls.append(args)
+            if args[0] == 'ps':
+                return b'task-1\n' if inventory else b''
+            if args[0] == 'inspect':
+                return json.dumps(inventory).encode()
+            return b''
+
+        with mock.patch.object(self.runtime, 'docker', side_effect=docker):
+            inventory = []
+            self.runtime.remove_update_tasks()
+            self.assertEqual([c[0] for c in calls], ['ps'])
+            calls.clear()
+            inventory = [owned]
+            self.runtime.remove_update_tasks()
+            self.assertEqual(calls[-1], ('rm', '--force', 'task-1'))
+            inventory = [dict(owned, Config={'Labels': {'com.docker.compose.project': 'unrelated',
+                                                       'com.docker.compose.oneoff': 'True'}})]
+            with self.assertRaisesRegex(update.UpdateError, 'refuse_unowned_update_task'):
+                self.runtime.remove_update_tasks()
+
+    def test_a_bundle_is_adoptable_only_when_the_live_runtime_matches_it(self):
+        with mock.patch.object(self.runtime, 'runtime', return_value={}) as runtime:
+            self.assertTrue(self.runtime.adoptable(Path('/fixture/bundle')))
+        runtime.assert_called_once_with(Path('/fixture/bundle'))
+        with mock.patch.object(self.runtime, 'runtime', side_effect=update.UpdateError('running_image_differs_from_bundle')):
+            self.assertFalse(self.runtime.adoptable(Path('/fixture/bundle')))
+
 
 class RenderedEnvironmentTests(unittest.TestCase):
     def test_compose_escaped_single_dollar_matches_original_runtime_secret(self):
