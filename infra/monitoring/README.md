@@ -4,13 +4,13 @@ Monitoring for the production container (CT 115) on pve-colloc, in its **own** c
 `10.10.10.30` on `vmbr1`) so it survives a production crash. Separate Terraform root and state from
 `infra/proxmox` (which manages the dev container): a plan here can never touch production.
 
-| Component | Role |
-|---|---|
-| Prometheus | scrapes everything below every 30s, evaluates `files/prometheus/rules/gmod.yml.tftpl`, keeps 30 days |
+| Component         | Role                                                                                                                                                    |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Prometheus        | scrapes everything below every 30s, evaluates `files/prometheus/rules/gmod.yml.tftpl`, keeps 30 days                                                    |
 | blackbox exporter | probes the public endpoints **through Cloudflare** (`var.probes`): api `/v6` (`"status":"ok"`), websocket (expects `426`), website, docs, webhook relay |
-| pve exporter | Proxmox API with a read-only `gmod-monitoring@pve` token (PVEAuditor): node, storages, every guest |
-| Alertmanager | `critical` → Discord + email, `warning` → Discord only; resolved notifications too |
-| Grafana | dashboard *gmod-integration overview*, provisioned from `files/grafana` (read-only in the UI) |
+| pve exporter      | Proxmox API with a read-only `gmod-monitoring@pve` token (PVEAuditor): node, storages, every guest                                                      |
+| Alertmanager      | `critical` → Discord + email, `warning` → Discord only; resolved notifications too                                                                      |
+| Grafana           | dashboard _gmod-integration overview_, provisioned from `files/grafana` (read-only in the UI)                                                           |
 
 Not covered yet (needs exporters inside CT 115, i.e. a production compose change): per-container
 restarts (e.g. a crash loop), Redis memory, MariaDB/Mongo, Traefik, logs (Loki).

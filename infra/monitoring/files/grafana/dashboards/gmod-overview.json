@@ -1,9 +1,7 @@
 {
   "uid": "gmod-overview",
   "title": "gmod-integration overview",
-  "tags": [
-    "gmod-integration"
-  ],
+  "tags": ["gmod-integration"],
   "timezone": "browser",
   "refresh": "30s",
   "time": {
@@ -91,9 +89,7 @@
         "graphMode": "none",
         "textMode": "value_and_name",
         "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ]
+          "calcs": ["lastNotNull"]
         }
       },
       "id": 2
@@ -241,9 +237,7 @@
         "graphMode": "none",
         "textMode": "value_and_name",
         "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ]
+          "calcs": ["lastNotNull"]
         }
       },
       "id": 6

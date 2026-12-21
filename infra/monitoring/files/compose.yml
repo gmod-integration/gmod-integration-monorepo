@@ -16,7 +16,7 @@ services:
       - ./prometheus/rules:/etc/prometheus/rules:ro
       - prometheus-data:/prometheus
     ports:
-      - '9090:9090'
+      - "9090:9090"
 
   alertmanager:
     image: prom/alertmanager:v0.35.1
@@ -28,7 +28,7 @@ services:
       - ./secrets/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
       - alertmanager-data:/alertmanager
     ports:
-      - '9093:9093'
+      - "9093:9093"
 
   blackbox:
     image: prom/blackbox-exporter:v0.30.0
@@ -50,16 +50,16 @@ services:
     env_file:
       - ./secrets/grafana.env
     environment:
-      GF_USERS_ALLOW_SIGN_UP: 'false'
-      GF_ANALYTICS_REPORTING_ENABLED: 'false'
-      GF_ANALYTICS_CHECK_FOR_UPDATES: 'false'
-      GF_NEWS_NEWS_FEED_ENABLED: 'false'
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_NEWS_NEWS_FEED_ENABLED: "false"
     volumes:
       - ./grafana/provisioning:/etc/grafana/provisioning:ro
       - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
       - grafana-data:/var/lib/grafana
     ports:
-      - '3000:3000'
+      - "3000:3000"
 
 volumes:
   prometheus-data:
