@@ -1,0 +1,120 @@
+# Rendered by Terraform (infra/monitoring). severity=critical -> Discord + email, warning -> Discord.
+groups:
+  - name: endpoints
+    rules:
+      - alert: EndpointDown
+        expr: probe_success{job="blackbox"} == 0
+        for: 2m
+        annotations:
+          summary: '{{ $labels.probe }} is DOWN'
+          description: >-
+            {{ $labels.instance }} has failed every probe for 2 minutes
+            (last HTTP status {{ with printf "probe_http_status_code{instance='%s'}" $labels.instance | query }}{{ . | first | value }}{{ end }}).
+            530/1033 = Cloudflare tunnel has no connector; 502/504 = origin not answering.
+
+      - alert: EndpointSlow
+        expr: probe_success{job="blackbox"} == 1 and probe_duration_seconds{job="blackbox"} > 3
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: '{{ $labels.probe }} is slow'
+          description: '{{ $labels.instance }} takes {{ $value | humanizeDuration }} to answer (> 3s for 10 minutes).'
+
+      - alert: TlsCertificateExpiresSoon
+        expr: (probe_ssl_earliest_cert_expiry{job="blackbox"} - time()) / 86400 < 14
+        for: 1h
+        labels:
+          severity: warning
+        annotations:
+          summary: 'TLS certificate of {{ $labels.probe }} expires in {{ $value | printf "%.0f" }} days'
+
+  - name: production-container
+    rules:
+      - alert: ProdContainerDown
+        expr: pve_up{id="lxc/${prod_vm_id}"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: 'Production container ${prod_vm_id} is not running'
+          description: 'pve-colloc reports CT ${prod_vm_id} (gmod-integration-prod) down. Every service is offline.'
+
+      - alert: ProdContainerMemoryHigh
+        expr: pve_memory_usage_bytes{id="lxc/${prod_vm_id}"} / pve_memory_size_bytes{id="lxc/${prod_vm_id}"} > 0.9
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: 'CT ${prod_vm_id} memory at {{ $value | humanizePercentage }}'
+
+      - alert: ProdContainerCpuHigh
+        expr: pve_cpu_usage_ratio{id="lxc/${prod_vm_id}"} > 0.9
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: 'CT ${prod_vm_id} CPU at {{ $value | humanizePercentage }} for 15 minutes'
+
+      - alert: ProdContainerRootDiskFull
+        expr: pve_disk_usage_bytes{id="lxc/${prod_vm_id}"} / pve_disk_size_bytes{id="lxc/${prod_vm_id}"} > 0.85
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: 'CT ${prod_vm_id} root disk at {{ $value | humanizePercentage }}'
+
+  - name: proxmox
+    rules:
+      - alert: GuestDown
+        expr: pve_up{id=~"(lxc|qemu)/.*"} == 0 and on(id) pve_onboot_status == 1
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: '{{ with printf "pve_guest_info{id=''%s''}" $labels.id | query }}{{ . | first | label "name" }}{{ end }} ({{ $labels.id }}) is down'
+          description: 'A guest that should start on boot has been stopped for 5 minutes.'
+
+      - alert: StoragePoolFull
+        expr: pve_disk_usage_bytes{id=~"storage/.*"} / pve_disk_size_bytes{id=~"storage/.*"} > 0.9
+        for: 30m
+        labels:
+          severity: warning
+        annotations:
+          summary: 'Proxmox storage {{ $labels.id }} at {{ $value | humanizePercentage }}'
+
+      - alert: ProxmoxNodeMemoryHigh
+        expr: pve_memory_usage_bytes{id=~"node/.*"} / pve_memory_size_bytes{id=~"node/.*"} > 0.9
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: '{{ $labels.id }} memory at {{ $value | humanizePercentage }}'
+
+  - name: webhook-relay
+    rules:
+      - alert: WebhookRelayFailures
+        expr: increase(relay_messages_failed_total[10m]) > 5
+        labels:
+          severity: warning
+        annotations:
+          summary: 'Webhook relay: {{ $value | printf "%.0f" }} Discord webhook posts failed in 10 minutes'
+
+  - name: monitoring
+    rules:
+      - alert: ScrapeTargetDown
+        expr: up == 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: 'Monitoring cannot scrape {{ $labels.job }} ({{ $labels.instance }})'
+          description: 'Alerts depending on this target are blind until it is back.'
+
+      - alert: AlertNotificationsFailing
+        expr: increase(alertmanager_notifications_failed_total[15m]) > 0
+        labels:
+          severity: warning
+        annotations:
+          summary: 'Alertmanager failed to deliver {{ $labels.integration }} notifications'
+          description: 'Check the Discord webhook / SMTP credentials in ~/.env.monitoring and re-apply.'

@@ -1,0 +1,37 @@
+# Rendered by Terraform (infra/monitoring) with secrets from TF_VAR_*: never commit the rendered file.
+global:
+  smtp_smarthost: ${jsonencode("${smtp_host}:${smtp_port}")}
+  smtp_from: ${jsonencode(email_from)}
+  smtp_auth_username: ${jsonencode(smtp_user)}
+  smtp_auth_password: ${jsonencode(smtp_password)}
+  # 587 = STARTTLS; 465 = implicit TLS (Alertmanager switches to it on port 465).
+  smtp_require_tls: ${smtp_port == 465 ? "false" : "true"}
+
+route:
+  receiver: discord-and-email
+  group_by: [alertname, probe, id]
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 4h
+  routes:
+    - matchers: ['severity="warning"']
+      receiver: discord
+      repeat_interval: 12h
+
+receivers:
+  - name: discord-and-email
+    discord_configs:
+      - webhook_url: ${jsonencode(discord_webhook_url)}
+        send_resolved: true
+    email_configs:
+      - to: ${jsonencode(email_to)}
+        send_resolved: true
+  - name: discord
+    discord_configs:
+      - webhook_url: ${jsonencode(discord_webhook_url)}
+        send_resolved: true
+
+inhibit_rules:
+  # Production container down: don't also page for every endpoint behind it.
+  - source_matchers: ['alertname="ProdContainerDown"']
+    target_matchers: ['alertname=~"EndpointDown|EndpointSlow"']

@@ -1,0 +1,67 @@
+# Rendered by Terraform (infra/monitoring/files/prometheus/prometheus.yml.tftpl). Do not edit on the host.
+global:
+  scrape_interval: 30s
+  evaluation_interval: 30s
+  external_labels:
+    monitor: gmod-monitoring
+
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: ['alertmanager:9093']
+
+rule_files:
+  - /etc/prometheus/rules/*.yml
+
+scrape_configs:
+  # Public endpoints through Cloudflare: what players, servers and users actually reach.
+  - job_name: blackbox
+    metrics_path: /probe
+    static_configs:
+%{ for p in probes ~}
+      - targets: ['${p.url}']
+        labels:
+          probe: '${p.name}'
+          severity: '${p.severity}'
+          __param_module: '${p.module}'
+%{ endfor ~}
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: blackbox:9115
+
+  # Proxmox node, storages and every guest (CPU, memory, disk, up/down), read-only API token.
+  - job_name: pve
+    metrics_path: /pve
+    params:
+      module: [default]
+      cluster: ['1']
+      node: ['1']
+    static_configs:
+      - targets: ['${pve_api_host}']
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: pve-exporter:9221
+
+  # The webhook relay exposes its counters publicly.
+  - job_name: webhook-relay
+    scheme: https
+    metrics_path: /metrics
+    static_configs:
+      - targets: ['ca-webhook.gmod-integration.com']
+
+  - job_name: monitoring
+    static_configs:
+      - targets: ['localhost:9090']
+        labels: { component: prometheus }
+      - targets: ['alertmanager:9093']
+        labels: { component: alertmanager }
+      - targets: ['blackbox:9115']
+        labels: { component: blackbox }
