@@ -535,7 +535,7 @@
       "closing_title": "Faites le lien avec votre communauté.",
       "closing_description": "Suivez le guide d’installation, connectez votre serveur et choisissez les fonctions utiles à votre communauté.",
       "metric_users": "Utilisateurs",
-      "metric_users_detail": "Comptes Steam et Discord enregistrés"
+      "metric_users_detail": "Sur l’ensemble des communautés et serveurs connectés"
     }
   },
   "dashboard": {
