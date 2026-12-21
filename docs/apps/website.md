@@ -82,10 +82,11 @@ The homepage uses the Console hero and Ribbon statistics without visitor-facing 
 The integration preview tabs remain interactive. Statistics show non-negative safe integer totals in
 the selected locale; invalid or missing totals stay unknown. The ribbon becomes label/value rows on
 narrow screens so translated labels and large numbers remain readable.
-The user metric comes from `GET /v3/stats.totalUsers`: registered Discord accounts plus stored Steam
-profiles, including accounts without a link between the two platforms. It counts accounts rather than
-unique people. The existing `user` and `verifyUser` fields retain their legacy meanings; the public
-statistics cache uses `stats:v3` with a 120-second TTL.
+The user metric comes from `GET /v3/stats.user`: the members of every connected Discord community
+plus the Garry's Mod players recorded by connected servers. It measures reach, not unique people:
+someone in several communities, or both on Discord and in game, counts more than once. The Discord bot status shows the same number. `totalUsers`
+(registered Discord accounts plus stored Steam profiles) and `verifyUser` stay in the response but are
+not displayed. The public statistics cache uses `stats:v3` with a 120-second TTL.
 
 ## Rewards
 

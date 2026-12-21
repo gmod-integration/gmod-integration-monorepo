@@ -46,8 +46,9 @@ export async function getStats() {
 
 export async function routineUpdateStatus() {
   const botStatusList = [
+    // Same total as the website: Discord members of every community plus recorded players, so not unique people.
     async function userCount(stat: any) {
-      return `${stat.totalUsers.toLocaleString()} users`
+      return `${stat.user.toLocaleString()} users`
     },
     function guildCount(stat: any) {
       return `${stat.guild.toLocaleString()} guilds`

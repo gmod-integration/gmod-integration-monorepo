@@ -37,18 +37,18 @@ describe('Home', () => {
     ).toBeInTheDocument()
   })
 
-  it('shows all registered Steam and Discord accounts instead of linked accounts or cumulative membership', async () => {
+  it('shows the members of every connected community rather than registered or linked accounts', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response(validStats)))
     renderWithProviders(() => <Home />)
     const statistics = screen.getByRole('region', { name: 'Community statistics' })
     await vi.waitFor(() => expect(statistics).toHaveAttribute('aria-busy', 'false'))
-    for (const number of [validStats.guild, validStats.server, validStats.totalUsers]) {
+    for (const number of [validStats.guild, validStats.server, validStats.user]) {
       expect(within(statistics).getByText(number.toLocaleString())).toBeInTheDocument()
     }
-    expect(within(statistics).queryByText(validStats.user.toLocaleString())).not.toBeInTheDocument()
+    expect(within(statistics).queryByText(validStats.totalUsers.toLocaleString())).not.toBeInTheDocument()
     expect(within(statistics).queryByText(validStats.verifyUser.toLocaleString())).not.toBeInTheDocument()
     expect(within(statistics).getByText('Users')).toBeInTheDocument()
-    expect(within(statistics).getByText('Registered Steam and Discord accounts')).toBeInTheDocument()
+    expect(within(statistics).getByText('Across connected communities and servers')).toBeInTheDocument()
   })
 
   it.each(['network', 'http', 'invalid JSON', 'null payload'])(
@@ -75,7 +75,7 @@ describe('Home', () => {
   )
 
   it('preserves unknown counts as unavailable rather than displaying invented zeroes', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response({ guild: -5, server: 'unknown', totalUsers: 12.8 })))
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response({ guild: -5, server: 'unknown', user: 12.8 })))
     renderWithProviders(() => <Home />)
     const statistics = screen.getByRole('region', { name: 'Community statistics' })
     await vi.waitFor(() => expect(statistics).toHaveAttribute('aria-busy', 'false'))
@@ -84,8 +84,11 @@ describe('Home', () => {
     expect(within(statistics).queryByText('12')).not.toBeInTheDocument()
   })
 
-  it('keeps the account total unavailable when an older API returns only linked-account counts', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response({ guild: 12, server: 3, verifyUser: 555, user: 999 })))
+  it('keeps the user total unavailable rather than showing another count in its place', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(response({ guild: 12, server: 3, verifyUser: 555, totalUsers: 999 })),
+    )
     renderWithProviders(() => <Home />)
     const statistics = screen.getByRole('region', { name: 'Community statistics' })
     await vi.waitFor(() => expect(statistics).toHaveAttribute('aria-busy', 'false'))
@@ -107,7 +110,7 @@ describe('Home', () => {
 
   it('formats large totals with the chosen language and preserves genuine zero counts', async () => {
     window.localStorage.setItem('locale', 'fr')
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response({ guild: 0, server: 12345, totalUsers: 67890 })))
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response({ guild: 0, server: 12345, user: 67890 })))
     renderWithProviders(() => <Home />)
     const statistics = screen.getByRole('region', { name: 'Statistiques des communautés' })
     await vi.waitFor(() => expect(statistics).toHaveAttribute('aria-busy', 'false'))
