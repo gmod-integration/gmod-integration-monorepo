@@ -126,7 +126,9 @@ export async function sendPlayerSay(server: Server, player: PlayerGmod, text: st
     return { skip: true, message: 'Message blocked' }
   }
 
-  if (outputStr === '') {
+  // Discord strips surrounding whitespace and refuses what is left empty (50006); the server would then
+  // show a relay failure for a message nobody could see anyway.
+  if (outputStr.trim() === '') {
     return { skip: true, message: 'Final message is empty' }
   }
 

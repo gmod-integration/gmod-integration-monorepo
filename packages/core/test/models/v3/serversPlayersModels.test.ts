@@ -158,6 +158,30 @@ describe('serversPlayersModels', () => {
       })
     })
 
+    // 2026-12-25: Discord refused such a message ("Cannot send an empty message") and the game server
+    // console showed a chat relay failure (502).
+    it.each(['   ', '\t\n', '\u00a0\u3000'])(
+      'skips a whitespace-only message (%j) instead of sending Discord an empty message',
+      async (text) => {
+        const fetchMock = vi.fn().mockResolvedValue({ ok: true })
+        vi.stubGlobal('fetch', fetchMock)
+
+        await expect(sendPlayerSay(makeServer(), makePlayer(), text, false)).resolves.toEqual({
+          skip: true,
+          message: 'Final message is empty',
+        })
+        expect(fetchMock).not.toHaveBeenCalled()
+      },
+    )
+
+    it('still relays a message with surrounding whitespace unchanged', async () => {
+      const fetchMock = vi.fn().mockResolvedValue({ ok: true })
+      vi.stubGlobal('fetch', fetchMock)
+
+      await expect(sendPlayerSay(makeServer(), makePlayer(), '  gg  ', false)).resolves.toEqual({ success: true })
+      expect(JSON.parse((fetchMock.mock.calls[0][1] as any).body).data.content).toBe('  gg  ')
+    })
+
     it('sends the message via the relay on the happy path', async () => {
       const fetchMock = vi.fn().mockResolvedValue({ ok: true })
       vi.stubGlobal('fetch', fetchMock)
@@ -430,6 +454,21 @@ describe('serversPlayersModels', () => {
           skip: true,
           message: 'Final message is empty',
         })
+      })
+
+      it('skips a message that a rule leaves with only whitespace, without calling the relay', async () => {
+        const fetchMock = vi.fn().mockResolvedValue({ ok: true })
+        vi.stubGlobal('fetch', fetchMock)
+        const server = makeServer({
+          getGmodToDiscordFilter: vi
+            .fn()
+            .mockResolvedValue([{ ...baseRule, operator: 'startWith', trigger: '!ooc', action: 'relay' }]),
+        })
+        await expect(sendPlayerSay(server, makePlayer(), '!ooc   ', false)).resolves.toEqual({
+          skip: true,
+          message: 'Final message is empty',
+        })
+        expect(fetchMock).not.toHaveBeenCalled()
       })
 
       it('"relay" action re-enables relaying after being blocked by an earlier rule', async () => {
