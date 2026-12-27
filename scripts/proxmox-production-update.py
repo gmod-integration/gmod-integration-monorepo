@@ -36,6 +36,7 @@ BACKUP = Path('/var/lib/docker/gmod-plakar-backup')
 ROLES = ('api', 'websocket', 'discord')
 COUNTS = {'api': 2, 'websocket': 2, 'discord': 1}
 REPOSITORIES = {role: 'ghcr.io/gmod-integration/gmod-integration-' + role for role in ROLES}
+KEPT_PREVIOUS_RELEASES = 2
 FILES = ('docker-stack.swarm.yml', 'compose.proxmox.yml', 'compose.production.yml', 'compose.live.yml')
 PRIVATE_FILES = ('.env', 'application.env', '.relay.env', 'mariadb.env', 'minio.env', 'cloudflared.env')
 DATASTORES = ('mariadb', 'mongo', 'redis', 'minio')
@@ -450,7 +451,31 @@ class Updater:
     def render(self, bundle):
         return json.loads(self.compose(bundle, 'config', '--format', 'json'))
 
+    def kept_images(self):
+        """Backend images pinned by the live release and the two newest other staged releases."""
+        live = self.current.resolve(strict=True)
+        others = sorted((path for path in self.releases.glob('update-*/bundle') if path.resolve() != live),
+                        key=lambda path: path.parent.name, reverse=True)
+        kept = set()
+        for bundle in (live, *others[:KEPT_PREVIOUS_RELEASES]):
+            overlay = bundle / 'compose.update.yml'
+            if overlay.is_file():
+                kept.update(service.get('image') for service in json.loads(overlay.read_text())['services'].values())
+        return kept
+
+    def prune_images(self):
+        """Every update pulls three new images: without this, old ones fill the disk until updates are refused."""
+        kept = self.kept_images()
+        listed = self.docker('image', 'ls', '--all', '--digests', '--format', '{{json .}}')
+        for line in listed.decode().splitlines():
+            image = json.loads(line)
+            reference = image['Repository'] + '@' + image['Digest']
+            if image['Repository'] in REPOSITORIES.values() and image['Tag'] != 'latest' and reference not in kept:
+                # Without --force Docker refuses an image a container still uses, live or stopped.
+                self.docker('image', 'rm', reference, check=False)
+
     def candidate(self):
+        self.prune_images()
         require(shutil.disk_usage(self.state_dir).free >= 20 * 1024 ** 3, 'insufficient_free_space_for_update')
         inspected = {}
         for role, repository in REPOSITORIES.items():
