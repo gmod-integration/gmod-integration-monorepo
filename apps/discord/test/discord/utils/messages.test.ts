@@ -538,13 +538,52 @@ describe('discord/utils/messages', () => {
       const embed = result.embeds[0].toJSON()
       expect(embed.footer?.text).toBe('SteamID: 765 - Server: Server One')
       const moneyField = embed.fields.find((f: any) => f.name.includes('money'))
-      expect(moneyField.value).toBe((1000).toLocaleString('en-US', { style: 'currency', currency: 'USD' }))
+      expect(moneyField.value).toBe('$1,000')
       const bankField = embed.fields.find((f: any) => f.name.includes('bank'))
-      expect(bankField.value).toBe((500).toLocaleString('en-US', { style: 'currency', currency: 'USD' }))
+      expect(bankField.value).toBe('$500')
       const jobField = embed.fields.find((f: any) => f.name.includes('job'))
       expect(jobField.value).toBe('Police')
       const mysteryField = embed.fields.find((f: any) => f.name === 'mysteryStat')
       expect(mysteryField.value).toBe('7')
+    })
+
+    const serverStats = async (custom_values: string) => {
+      prismaMock.gm_server.findFirst.mockResolvedValueOnce({ id: 'srv1', name: 'Server One' })
+      prismaMock.gm_server_stat.findFirst.mockResolvedValueOnce({
+        name: 'PlayerOne',
+        steam_id: '765',
+        rank: 'vip',
+        createdAt: new Date(1700000000000),
+        updatedAt: new Date(1700000001000),
+        total_kill: 1,
+        total_death: 1,
+        total_time: 1,
+        total_connect: 1,
+        custom_values,
+      })
+      const result: any = await getUserStatisticMessage(
+        { id: 'u1' } as any,
+        'srv1',
+        { id: 'g1', preferredLocale: 'en-US' } as any,
+        '765',
+      )
+      return result.embeds[0].toJSON()
+    }
+
+    it('reads custom values that older releases stored encoded twice instead of listing their characters', async () => {
+      const embed = await serverStats(JSON.stringify(JSON.stringify({ money: 40458, job: 'Police' })))
+      expect(embed.fields.find((f: any) => f.name.includes('money')).value).toBe('$40,458')
+      expect(embed.fields.find((f: any) => f.name.includes('job')).value).toBe('Police')
+      expect(embed.fields.some((f: any) => f.name === '0')).toBe(false)
+    })
+
+    it('keeps many custom values within the 25 fields Discord accepts and skips empty ones', async () => {
+      const values = Object.fromEntries(Array.from({ length: 20 }, (_, i) => [`stat${i}`, i]))
+      const embed = await serverStats(JSON.stringify({ empty: '', ...values }))
+      expect(embed.fields.length).toBeLessThanOrEqual(25)
+      expect(embed.fields.filter((f: any) => f.name.startsWith('stat'))).toHaveLength(8)
+      expect(embed.fields.some((f: any) => f.name === 'empty')).toBe(false)
+      expect(embed.fields.every((f: any) => f.value !== '')).toBe(true)
     })
 
     it('renders per-server stats fallbacks ("Unknown"/"0"/"Never") and skips custom_values when absent', async () => {

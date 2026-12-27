@@ -71,4 +71,11 @@ describe('CustomValues', () => {
     const values = new CustomValues({})
     expect(values.isValid()).toBe(true)
   })
+
+  it('keeps only bounded scalar values and tolerates a missing or Lua-array table', () => {
+    const values = new CustomValues({ money: 5, job: 'Police', nested: { a: 1 }, list: [1], gone: null })
+    expect(JSON.parse(JSON.stringify(values))).toEqual({ money: 5, job: 'Police' })
+    expect(JSON.stringify(new CustomValues(undefined))).toBe('{}')
+    expect(JSON.stringify(new CustomValues([]))).toBe('{}')
+  })
 })

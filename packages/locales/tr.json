@@ -236,5 +236,9 @@
   "ch_atm_withdraw_money": "ATM para çekti",
   "ammount": "Para Miktarı",
   "discord.screenshot.no_title": "Başlık yok",
-  "access_verification_unavailable": "Erişim hakları şu anda doğrulanamıyor. Lütfen kısa bir süre sonra tekrar deneyin."
+  "access_verification_unavailable": "Erişim hakları şu anda doğrulanamıyor. Lütfen kısa bir süre sonra tekrar deneyin.",
+  "level": "Seviye",
+  "xp": "XP",
+  "ps2Points": "Puan",
+  "ps2PremiumPoints": "Premium puan"
 }

@@ -22,7 +22,6 @@ vi.useFakeTimers()
 const {
   getRandomDiscordRelay,
   getEmojiVersion,
-  getCurrencyByLang,
   badArgument,
   ipGetIP,
   addNotification,
@@ -59,16 +58,6 @@ describe('tools', () => {
     it('returns null when the emoji is not found', () => {
       getEmojisMock.mockReturnValueOnce([])
       expect(getEmojiVersion('🎉')).toBeNull()
-    })
-  })
-
-  describe('getCurrencyByLang', () => {
-    it('returns the mapped currency for a known language', () => {
-      expect(getCurrencyByLang('fr')).toBe('EUR')
-    })
-
-    it('defaults to USD for an unknown language', () => {
-      expect(getCurrencyByLang('xx')).toBe('USD')
     })
   })
 

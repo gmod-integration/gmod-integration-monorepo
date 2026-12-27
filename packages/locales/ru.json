@@ -222,5 +222,9 @@
   "ch_atm_withdraw_money": "ATM снял деньги",
   "ammount": "Количество",
   "discord.screenshot.no_title": "Без названия",
-  "access_verification_unavailable": "Сейчас не удаётся проверить права доступа. Повторите попытку немного позже."
+  "access_verification_unavailable": "Сейчас не удаётся проверить права доступа. Повторите попытку немного позже.",
+  "level": "Уровень",
+  "xp": "Опыт",
+  "ps2Points": "Очки",
+  "ps2PremiumPoints": "Премиум-очки"
 }
