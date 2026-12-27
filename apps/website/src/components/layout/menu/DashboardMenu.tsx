@@ -138,6 +138,11 @@ export const DashboardMenu: Component = () => {
           url: '/dashboard/guilds/:guildID/config/servers/:serverID/statistics',
         },
         {
+          icon: 'tag',
+          label: t('dashboard.menu.servers.custom_values', 'Custom values'),
+          url: '/dashboard/guilds/:guildID/config/servers/:serverID/custom-values',
+        },
+        {
           icon: 'contact',
           label: t('dashboard.menu.servers.roles', 'Role synchronization'),
           url: '/dashboard/guilds/:guildID/config/servers/:serverID/roles',

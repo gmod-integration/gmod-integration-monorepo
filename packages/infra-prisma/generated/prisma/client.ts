@@ -112,6 +112,16 @@ export type gm_server = Prisma.gm_serverModel
  */
 export type gm_server_customValues = Prisma.gm_server_customValuesModel
 /**
+ * Model gm_server_custom_value
+ * How a server shows one custom value key its addon reports. Rows appear as keys are first seen.
+ */
+export type gm_server_custom_value = Prisma.gm_server_custom_valueModel
+/**
+ * Model gm_server_stat_custom_value
+ * A player's latest numeric value for one custom value key, ranked by leaderboards.
+ */
+export type gm_server_stat_custom_value = Prisma.gm_server_stat_custom_valueModel
+/**
  * Model gm_server_leaderboard_options
  * 
  */

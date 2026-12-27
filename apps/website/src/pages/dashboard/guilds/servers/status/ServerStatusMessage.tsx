@@ -1,4 +1,6 @@
-import { type Component, Show } from 'solid-js'
+import { useParams } from '@solidjs/router'
+import { type Component, createResource, Show } from 'solid-js'
+import { CustomValueSettingsSchema, type CustomValueSetting } from '@gmod/schema/server/CustomValueSettingsSchema.js'
 import { useFeatureAccess } from '../../../../../components/AccessProvider.js'
 import { FeatureGate, SuspendedFeature } from '../../../../../components/FeatureGate.js'
 import { SettingRow, TemplateVariables } from '../../../../../components/ui/index.js'
@@ -7,12 +9,30 @@ import StatusCardActions from './StatusCardActions.js'
 import { PremiumBadge } from '../../../../../utils/premium.js'
 import { useI18n } from '../../../../../i18n.js'
 import { useStatusConfiguration } from './StatusConfigurationContext.js'
+import { fetchAPI } from '../../../../../utils/api.js'
 
 const ServerStatusMessage: Component = () => {
   const { t } = useI18n()
   const chartAccess = useFeatureAccess('status.chart')
   const editor = useStatusConfiguration()
+  const params = useParams()
   const unavailable = () => !editor.ready()
+  // Custom values only add optional variables: the editor keeps working when they cannot be read.
+  const [customValues] = createResource(
+    () =>
+      `/v6/guilds/${encodeURIComponent(params.guildID ?? '')}/servers/${encodeURIComponent(params.serverID ?? '')}/custom-values`,
+    (endpoint) =>
+      fetchAPI(endpoint, 'GET')
+        .then(async (response) => (response.ok ? CustomValueSettingsSchema.parse(await response.json()).values : []))
+        .catch((): CustomValueSetting[] => []),
+    { initialValue: [] },
+  )
+  const customValueFormat = (row: CustomValueSetting) => {
+    if (row.format === 'duration') return t('ui.template_variables.duration', 'Duration (e.g. 1h 2m 3s)')
+    if (row.format === 'text' || (row.format === 'auto' && !row.isNumeric))
+      return t('ui.template_variables.text', 'Text')
+    return t('ui.template_variables.number', 'Number')
+  }
   const variables = () => [
     {
       token: '{name}',
@@ -96,6 +116,11 @@ const ServerStatusMessage: Component = () => {
       format: t('ui.template_variables.text', 'Text'),
       example: 'x86-64',
     },
+    ...customValues().map((row) => ({
+      token: `{cv.${row.key}}`,
+      label: row.label || row.key,
+      format: customValueFormat(row),
+    })),
   ]
   return (
     <AdminPanel

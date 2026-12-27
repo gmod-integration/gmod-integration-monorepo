@@ -1311,6 +1311,30 @@
         "whitelist_roles_loading": "Loading Discord roles…",
         "whitelist_roles_error": "Unable to load Discord roles. Try again, or remove the current role.",
         "whitelist_role_invalid": "Choose an available Discord role or no role."
+      },
+      "custom_values": {
+        "title": "Custom values",
+        "description": "Values your game server reports for each player, such as DarkRP money and job, Pointshop 2 points or values set with gmIntSetCustomValue. Choose how they are named and shown in /stats, the status message and /leaderboard.",
+        "discovery_help": "A key appears here once a player carrying it leaves the server. Add {cv.key} to the status player list template to show it there.",
+        "empty": "No custom value has been reported yet.",
+        "key": "Key",
+        "label": "Name shown on Discord",
+        "label_help": "Leave empty to keep the default name: the translated name of a built-in integration, otherwise the key.",
+        "emoji": "Emoji",
+        "emoji_help": "A Unicode emoji or a Discord emoji such as <:coin:123456789>. Leave empty for the default.",
+        "format": "Format",
+        "format_auto": "Automatic",
+        "format_number": "Number",
+        "format_currency": "Game money ($)",
+        "format_text": "Text",
+        "format_duration": "Duration (seconds)",
+        "show_in_stats": "Show in /stats",
+        "leaderboard": "Available in /leaderboard",
+        "text_only": "Only keys that carried a number can be ranked.",
+        "text_value": "Text",
+        "last_seen": "Last reported",
+        "edit": "Edit custom value",
+        "too_long": "Use at most 64 characters."
       }
     },
     "guild": {
@@ -1542,7 +1566,8 @@
         "streams": "Streams",
         "tickets": "Tickets",
         "teams": "Team roles",
-        "console": "Console"
+        "console": "Console",
+        "custom_values": "Custom values"
       },
       "expand": "Expand",
       "admin": {

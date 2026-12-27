@@ -174,6 +174,7 @@ model gm_server {
   isPublic                      Boolean                         @default(false)
   gm_guild                      gm_guild                        @relation(fields: [guild], references: [guild], onDelete: Cascade, map: "gm_server_ibfk_1")
   gm_server_ban                 gm_server_ban[]
+  gm_server_custom_value        gm_server_custom_value[]
   gm_server_leaderboard_options gm_server_leaderboard_options[]
   gm_server_logs_channel        gm_server_logs_channel?
   gm_server_logs_triggers       gm_server_logs_triggers[]
@@ -210,6 +211,37 @@ model gm_server_customValues {
   valueName String   @id @db.VarChar(255)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+}
+
+/// How a server shows one custom value key its addon reports. Rows appear as keys are first seen.
+model gm_server_custom_value {
+  serverID    String    @db.Char(255)
+  key         String    @db.VarChar(64)
+  label       String?   @db.VarChar(64)
+  emoji       String?   @db.VarChar(64)
+  format      String    @default("auto") @db.VarChar(16)
+  showInStats Boolean   @default(true)
+  leaderboard Boolean   @default(false)
+  isNumeric   Boolean   @default(false)
+  lastSeenAt  DateTime  @default(now())
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  gm_server   gm_server @relation(fields: [serverID], references: [id], onDelete: Cascade)
+
+  @@id([serverID, key])
+}
+
+/// A player's latest numeric value for one custom value key, ranked by leaderboards.
+model gm_server_stat_custom_value {
+  server_id      String         @db.Char(255)
+  steam_id       String         @db.Char(30)
+  key            String         @db.VarChar(64)
+  value          Float
+  updatedAt      DateTime       @updatedAt
+  gm_server_stat gm_server_stat @relation(fields: [server_id, steam_id], references: [server_id, steam_id], onDelete: Cascade)
+
+  @@id([server_id, steam_id, key])
+  @@index([server_id, key, value])
 }
 
 model gm_server_leaderboard_options {
@@ -371,6 +403,8 @@ model gm_server_stat {
   updatedAt         DateTime      @updatedAt
   gm_server         gm_server     @relation(fields: [server_id], references: [id], onDelete: Cascade, map: "gm_server_stat_gm_server_id_fk")
   gm_user_steam     gm_user_steam @relation(fields: [steam_id], references: [steam_id], onDelete: Cascade, map: "gm_server_stat_gm_user_steam_steam_id_fk")
+
+  gm_server_stat_custom_value gm_server_stat_custom_value[]
 
   @@id([server_id, steam_id])
   @@index([server_id, first_join], map: "gm_server_stat_server_id_first_join_idx")

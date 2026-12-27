@@ -1311,6 +1311,30 @@
         "team_help": "Indiquez le nom exact de l’équipe ou du métier communiqué par le serveur de jeu. Il doit correspondre au nom utilisé en jeu.",
         "rule_setup_help": "Choisissez un rôle Discord existant et une équipe en jeu. Activez la règle avant de l’enregistrer pour l’appliquer aux joueurs liés.",
         "remove_rule_help": "Supprimez cette association entre équipe et rôle. Le rôle Discord et l’équipe en jeu sont conservés."
+      },
+      "custom_values": {
+        "title": "Valeurs personnalisées",
+        "description": "Valeurs envoyées par votre serveur de jeu pour chaque joueur, comme l'argent et le métier DarkRP, les points Pointshop 2 ou les valeurs définies avec gmIntSetCustomValue. Choisissez leur nom et leur affichage dans /stats, le message de statut et /leaderboard.",
+        "discovery_help": "Une clé apparaît ici dès qu'un joueur qui la porte quitte le serveur. Ajoutez {cv.key} au modèle de la liste des joueurs du statut pour l'y afficher.",
+        "empty": "Aucune valeur personnalisée n'a encore été envoyée.",
+        "key": "Clé",
+        "label": "Nom affiché sur Discord",
+        "label_help": "Laissez vide pour garder le nom par défaut : le nom traduit d'une intégration intégrée, sinon la clé.",
+        "emoji": "Emoji",
+        "emoji_help": "Un emoji Unicode ou un emoji Discord comme <:coin:123456789>. Laissez vide pour celui par défaut.",
+        "format": "Format",
+        "format_auto": "Automatique",
+        "format_number": "Nombre",
+        "format_currency": "Argent du jeu ($)",
+        "format_text": "Texte",
+        "format_duration": "Durée (secondes)",
+        "show_in_stats": "Afficher dans /stats",
+        "leaderboard": "Disponible dans /leaderboard",
+        "text_only": "Seules les clés qui ont porté un nombre peuvent être classées.",
+        "text_value": "Texte",
+        "last_seen": "Dernier envoi",
+        "edit": "Modifier la valeur personnalisée",
+        "too_long": "64 caractères maximum."
       }
     },
     "guild": {
@@ -1545,7 +1569,8 @@
         "bans": "Bannissements",
         "tickets": "Tickets",
         "teams": "Rôles d’équipe",
-        "console": "Console"
+        "console": "Console",
+        "custom_values": "Valeurs personnalisées"
       },
       "expand": "Développer",
       "admin": {

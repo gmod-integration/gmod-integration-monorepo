@@ -12,6 +12,8 @@ import { getTranslate } from '../../utils/localizations.js'
 import { getDiscordCommunityServer } from './discordServerScope.js'
 import prisma from '@gmod/infra-prisma'
 import { ConfigDiscord } from '@gmod/config'
+import { getCustomValueRanking, getRankedCustomValueKeys } from '@gmod/domain-server/customValueSettings.js'
+import { customValueTitle, formatConfiguredCustomValue } from '../../utils/customValues.js'
 
 function ButtonLeaderboardFirst(disabled: boolean) {
   return new ButtonBuilder()
@@ -50,24 +52,20 @@ function ButtonLeaderboardRefresh() {
 }
 
 const defaultCategories = ['total_time', 'total_kill', 'total_death', 'total_connect', 'last_connect', 'first_join']
+/** Custom value categories are `cv:<key>`, so a key can never shadow a statistics column. */
+const CUSTOM_CATEGORY = 'cv:'
 
-export async function getServerLeaderboardCategories(serverID: string, guildID: string) {
+/** The categories a community can rank this server by, with the name Discord shows for each. */
+export async function getServerLeaderboardCategories(serverID: string, guildID: string, lang: string) {
   if (!(await getDiscordCommunityServer(serverID, guildID))) return []
-  const serverCategories = defaultCategories.slice()
-
-  const categories = await prisma.gm_server_customValues.findMany({
-    where: {
-      serverID: serverID,
-      enable: true,
-    },
-  })
-
-  // findMany() always resolves to an array (never null), so no falsy guard is needed here.
-  categories.forEach((category) => {
-    serverCategories.push(category.valueName)
-  })
-
-  return serverCategories
+  const ranked = await getRankedCustomValueKeys(serverID)
+  return Promise.all([
+    ...defaultCategories.map(async (category) => ({ value: category, name: await getTranslate(category, lang) })),
+    ...ranked.map(async (setting) => ({
+      value: CUSTOM_CATEGORY + setting.key,
+      name: await customValueTitle(setting, setting.key, (key) => getTranslate(key, lang)),
+    })),
+  ])
 }
 
 export function getLeaderboardButtons(disabledPrevious: boolean, disabledNext: boolean) {
@@ -118,7 +116,7 @@ export async function getServerLeaderboard(
 export async function getCatFormat(category: string, value: any, lang: string) {
   switch (category) {
     case 'total_time':
-      return secToTime(value)
+      return secToTime(value) || '0s'
     case 'total_kill':
       return value + ' ' + (await getTranslate('kill', lang))
     case 'total_death':
@@ -129,11 +127,6 @@ export async function getCatFormat(category: string, value: any, lang: string) {
       return dateToDiscordTimestamp(value)
     case 'first_join':
       return dateToDiscordTimestamp(value)
-    case 'money':
-      return value.toLocaleString({
-        style: 'currency',
-        currency: 'USD',
-      })
     default:
       return value
   }
@@ -198,58 +191,64 @@ export async function getLeaderboardMessageEmbed(
     .setColor(ConfigDiscord.embedColor)
     .setFields([])
 
-  const leaderboardStat = await getServerLeaderboard(server.getID(), category, limit, offset, order)
+  const customKey = category.startsWith(CUSTOM_CATEGORY) ? category.slice(CUSTOM_CATEGORY.length) : null
+  const custom =
+    customKey === null
+      ? undefined
+      : (await getRankedCustomValueKeys(server.getID())).find(({ key }) => key === customKey)
+  // The category option is free text in Discord: anything that is not a known category ranks play time.
+  if (!custom && !defaultCategories.includes(category)) category = 'total_time'
 
-  // getServerLeaderboard() always resolves to a { rows, query, total } object (never null),
-  // so no falsy guard is needed here.
-  for (const stat of leaderboardStat.rows) {
-    const index = leaderboardStat.rows.indexOf(stat)
-    let rank: any = index + 1 + offset
+  let total: number
+  let rows: { name: string; value: string }[]
+  if (custom) {
+    const ranking = await getCustomValueRanking(
+      server.getID(),
+      custom.key,
+      limit,
+      offset,
+      order === 'ASC' ? 'ASC' : 'DESC',
+    )
+    total = ranking.total
+    rows = ranking.rows.map((row) => ({
+      name: row.name,
+      value: formatConfiguredCustomValue(custom.format, custom.key, row.value, lang),
+    }))
+  } else {
+    const ranking = await getServerLeaderboard(server.getID(), category, limit, offset, order)
+    total = ranking.total
+    rows = await Promise.all(
+      ranking.rows.map(async (stat) => ({
+        name: stat.name,
+        value: String(await getCatFormat(category, (stat as any)[category] ?? 0, lang)),
+      })),
+    )
+  }
 
-    let inTop = false
-    if (offset === 0) {
-      switch (rank) {
-        case 1:
-          rank = '🥇'
-          inTop = true
-          break
-        case 2:
-          rank = '🥈'
-          inTop = true
-          break
-        case 3:
-          rank = '🥉'
-          inTop = true
-          break
-      }
-    }
+  for (const [index, row] of rows.entries()) {
+    let rank: string | number = index + 1 + offset
+    const medal = offset === 0 ? ['🥇', '🥈', '🥉'][index] : undefined
+    if (medal) rank = medal
 
-    // getCatFormat() can't actually return a falsy value here: the value fed into it already
-    // falls back to the truthy literal 'total_time' at worst (line above), and every case in
-    // getCatFormat's switch either concatenates a non-empty string or formats that non-empty
-    // input - so the `|| '0'` fallback below is not reachable with today's category set.
-    const fieldValue =
-      (await getCatFormat(
-        category,
-        (stat as any)[category] || (stat.custom_values && (stat.custom_values as any)[category]) || 'total_time',
-        lang,
-      )) || '0'
-
-    if (fieldValue.trim().length > 0) {
+    if (row.value.trim().length > 0) {
       embed.addFields({
-        name: '**' + rank + '**' + ' - ' + stat.name,
-        value: fieldValue.toString() + (inTop && leaderboardStat.total > 4 ? '  \n \u200b' : ''),
+        name: '**' + rank + '**' + ' - ' + row.name,
+        value: row.value + (medal && total > 4 ? '  \n \u200b' : ''),
         inline: true,
       })
     }
   }
 
   const actualPage = Math.ceil((offset + 1) / limit)
-  const totalPages = Math.ceil(leaderboardStat.total / limit)
+  const totalPages = Math.ceil(total / limit)
 
   embed.setDescription(
     await getTranslate('leaderboard_desc', lang, [
-      '**' + (await getTranslate(category, lang)) + '**',
+      '**' +
+        (custom
+          ? await customValueTitle(custom, custom.key, (key) => getTranslate(key, lang))
+          : await getTranslate(category, lang)) +
+        '**',
       '**' + actualPage + '**',
       '**' + totalPages + '**',
     ]),
@@ -261,7 +260,7 @@ export async function getLeaderboardMessageEmbed(
     limit: limit,
     offset: offset,
     order: order,
-    total: leaderboardStat.total,
+    total,
     page: actualPage,
     totalPages: totalPages,
   }

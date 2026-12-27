@@ -13,8 +13,14 @@ vi.mock('@gmod/domain-server/Server.js', () => ({ getServerFromID: getServerFrom
 
 vi.mock('@gmod/config', () => ({ ConfigDiscord: { embedColor: '#ffffff' } }))
 
+const rankedKeysMock = vi.fn()
+const rankingMock = vi.fn()
+vi.mock('@gmod/domain-server/customValueSettings.js', () => ({
+  getRankedCustomValueKeys: rankedKeysMock,
+  getCustomValueRanking: rankingMock,
+}))
+
 const prismaMock: any = {
-  gm_server_customValues: { findMany: vi.fn() },
   gm_server_stat: { count: vi.fn(), findMany: vi.fn() },
   gm_server_leaderboard_options: { findFirst: vi.fn(), update: vi.fn(), create: vi.fn() },
 }
@@ -32,6 +38,8 @@ const {
 
 function resetAllMocks() {
   getTranslateMock.mockClear()
+  rankedKeysMock.mockReset().mockResolvedValue([])
+  rankingMock.mockReset()
   getServerFromIDMock.mockReset().mockResolvedValue({ getGuildID: () => 'g1', getName: () => 'S', getID: () => 's1' })
   for (const table of Object.values(prismaMock)) {
     for (const fn of Object.values(table as Record<string, any>)) {
@@ -46,23 +54,26 @@ describe('leaderboardModels', () => {
   })
 
   describe('getServerLeaderboardCategories', () => {
-    it('does not inspect enabled custom values of a server belonging to another community', async () => {
+    it('does not inspect ranked custom values of a server belonging to another community', async () => {
       getServerFromIDMock.mockResolvedValueOnce({ getGuildID: () => 'other' })
-      expect(await getServerLeaderboardCategories('s1', 'g1')).toEqual([])
-      expect(prismaMock.gm_server_customValues.findMany).not.toHaveBeenCalled()
+      expect(await getServerLeaderboardCategories('s1', 'g1', 'en')).toEqual([])
+      expect(rankedKeysMock).not.toHaveBeenCalled()
     })
 
-    it('appends enabled custom-value categories to the defaults', async () => {
-      prismaMock.gm_server_customValues.findMany.mockResolvedValueOnce([{ valueName: 'money' }])
-      const result = await getServerLeaderboardCategories('s1', 'g1')
-      expect(result).toContain('total_time')
-      expect(result).toContain('money')
-    })
-
-    it('returns just the defaults when there are no custom categories', async () => {
-      prismaMock.gm_server_customValues.findMany.mockResolvedValueOnce([])
-      const result = await getServerLeaderboardCategories('s1', 'g1')
-      expect(result).toEqual(['total_time', 'total_kill', 'total_death', 'total_connect', 'last_connect', 'first_join'])
+    it('names the defaults by translation and ranked custom values by their configured title', async () => {
+      rankedKeysMock.mockResolvedValueOnce([
+        { key: 'money', label: null, emoji: null, format: 'auto' },
+        { key: 'quests', label: 'Quests done', emoji: '📜', format: 'number' },
+      ])
+      const result = await getServerLeaderboardCategories('s1', 'g1', 'en')
+      expect(result.slice(0, 2)).toEqual([
+        { value: 'total_time', name: 'total_time' },
+        { value: 'total_kill', name: 'total_kill' },
+      ])
+      expect(result.slice(-2)).toEqual([
+        { value: 'cv:money', name: '💰⠀money' },
+        { value: 'cv:quests', name: '📜⠀Quests done' },
+      ])
     })
   })
 
@@ -123,9 +134,8 @@ describe('leaderboardModels', () => {
       expect(await getCatFormat('first_join', date, 'en')).toContain('<t:')
     })
 
-    it('formats money via toLocaleString', async () => {
-      const result = await getCatFormat('money', 1000, 'en')
-      expect(typeof result).toBe('string')
+    it('shows zero play time instead of nothing', async () => {
+      expect(await getCatFormat('total_time', 0, 'en')).toBe('0s')
     })
 
     it('returns the raw value for an unrecognized category', async () => {
@@ -214,49 +224,72 @@ describe('leaderboardModels', () => {
       expect(embedJson.fields![0].name).not.toContain('🥇')
     })
 
-    it('falls back to custom_values when the category is not a direct field', async () => {
+    const ownServer = () =>
       getServerFromIDMock.mockResolvedValueOnce({
         getName: () => 'My Server',
         getID: () => 's1',
         getGuildID: () => 'g1',
       })
-      prismaMock.gm_server_stat.count.mockResolvedValueOnce(1)
-      prismaMock.gm_server_stat.findMany.mockResolvedValueOnce([{ name: 'P1', custom_values: { money: 500 } }])
 
-      const result = await getLeaderboardMessageEmbed('s1', 'money', 'en', 'g1')
-
-      expect(result!.embed.toJSON().fields).toHaveLength(1)
+    it('ranks a custom value with its configured format and title', async () => {
+      ownServer()
+      rankedKeysMock.mockResolvedValueOnce([{ key: 'money', label: 'Cash', emoji: null, format: 'currency' }])
+      rankingMock.mockResolvedValueOnce({
+        total: 2,
+        rows: [
+          { steamID64: '1', name: 'Rich', value: 1500 },
+          { steamID64: '2', name: 'Poor', value: 3 },
+        ],
+      })
+      const result = await getLeaderboardMessageEmbed('s1', 'cv:money', 'en-US', 'g1', 15, 0, 'ASC')
+      const embed = result!.embed.toJSON()
+      expect(rankingMock).toHaveBeenCalledWith('s1', 'money', 15, 0, 'ASC')
+      expect(embed.fields!.map((field) => [field.name, field.value])).toEqual([
+        ['**🥇** - Rich', '$1,500'],
+        ['**🥈** - Poor', '$3'],
+      ])
+      expect(getTranslateMock).toHaveBeenCalledWith('leaderboard_desc', 'en-US', ['**💰⠀Cash**', '**1**', '**1**'])
+      expect(result!.options).toMatchObject({ category: 'cv:money', total: 2 })
+      expect(prismaMock.gm_server_stat.findMany).not.toHaveBeenCalled()
     })
 
-    it('falls back to the "total_time" literal when neither the direct field nor custom_values has the category', async () => {
-      getServerFromIDMock.mockResolvedValueOnce({
-        getName: () => 'My Server',
-        getID: () => 's1',
-        getGuildID: () => 'g1',
-      })
+    it('ranks descending by default for a custom value', async () => {
+      ownServer()
+      rankedKeysMock.mockResolvedValueOnce([{ key: 'level', label: null, emoji: null, format: 'auto' }])
+      rankingMock.mockResolvedValueOnce({ total: 0, rows: [] })
+      await getLeaderboardMessageEmbed('s1', 'cv:level', 'en', 'g1')
+      expect(rankingMock).toHaveBeenCalledWith('s1', 'level', 15, 0, 'DESC')
+    })
+
+    it.each(['cv:job', 'money', 'steam_id', 'custom_values'])(
+      'ranks play time for an unknown or unranked category typed by hand: %s',
+      async (category) => {
+        ownServer()
+        rankedKeysMock.mockResolvedValueOnce([])
+        prismaMock.gm_server_stat.count.mockResolvedValueOnce(1)
+        prismaMock.gm_server_stat.findMany.mockResolvedValueOnce([{ name: 'P1', total_time: 60 }])
+        const result = await getLeaderboardMessageEmbed('s1', category, 'en', 'g1')
+        expect(prismaMock.gm_server_stat.findMany).toHaveBeenCalledWith(
+          expect.objectContaining({ orderBy: { total_time: 'desc' } }),
+        )
+        expect(result!.embed.toJSON().fields![0].value).toBe('60s')
+        expect(result!.options.category).toBe('total_time')
+      },
+    )
+
+    it('shows zero for a player without the ranked statistic', async () => {
+      ownServer()
       prismaMock.gm_server_stat.count.mockResolvedValueOnce(1)
       prismaMock.gm_server_stat.findMany.mockResolvedValueOnce([{ name: 'P1' }])
-
-      const result = await getLeaderboardMessageEmbed('s1', 'unknown_category', 'en', 'g1')
-
-      // stat['unknown_category'] and stat.custom_values are both absent, so the value passed to
-      // getCatFormat falls all the way to the literal string 'total_time' - and since the
-      // category itself is 'unknown_category' (not 'total_time'), getCatFormat's default case
-      // returns that literal string unchanged.
-      expect(result!.embed.toJSON().fields![0].value).toContain('total_time')
+      const result = await getLeaderboardMessageEmbed('s1', 'total_kill', 'en', 'g1')
+      expect(result!.embed.toJSON().fields![0].value).toBe('0 kill')
     })
 
     it('skips a row whose formatted value is only whitespace after trimming', async () => {
-      getServerFromIDMock.mockResolvedValueOnce({
-        getName: () => 'My Server',
-        getID: () => 's1',
-        getGuildID: () => 'g1',
-      })
-      prismaMock.gm_server_stat.count.mockResolvedValueOnce(1)
-      prismaMock.gm_server_stat.findMany.mockResolvedValueOnce([{ name: 'P1', unknown_category: ' ' }])
-
-      const result = await getLeaderboardMessageEmbed('s1', 'unknown_category', 'en', 'g1')
-
+      ownServer()
+      rankedKeysMock.mockResolvedValueOnce([{ key: 'job', label: null, emoji: null, format: 'text' }])
+      rankingMock.mockResolvedValueOnce({ total: 1, rows: [{ steamID64: '1', name: 'P1', value: ' ' }] })
+      const result = await getLeaderboardMessageEmbed('s1', 'cv:job', 'en', 'g1')
       expect(result!.embed.toJSON().fields ?? []).toHaveLength(0)
     })
   })

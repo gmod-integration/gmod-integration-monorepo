@@ -5,6 +5,10 @@
     "20261227190000_unwrap_double_encoded_custom_values": {
       "sha256": "052ab4a95a826e02d6c39026b6a1362c7dfd77c143d76baf4391ccb0083a6e46",
       "online": true
+    },
+    "20261227200000_custom_value_settings_and_rankings": {
+      "sha256": "10b8a0e9f72a8c851e070c730c556e7a1c1ac77785c5b81230e661f0aeba2ee2",
+      "online": true
     }
   }
 }

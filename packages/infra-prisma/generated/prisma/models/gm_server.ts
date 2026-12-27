@@ -290,6 +290,7 @@ export type gm_serverWhereInput = {
   isPublic?: Prisma.BoolFilter<"gm_server"> | boolean
   gm_guild?: Prisma.XOR<Prisma.Gm_guildScalarRelationFilter, Prisma.gm_guildWhereInput>
   gm_server_ban?: Prisma.Gm_server_banListRelationFilter
+  gm_server_custom_value?: Prisma.Gm_server_custom_valueListRelationFilter
   gm_server_leaderboard_options?: Prisma.Gm_server_leaderboard_optionsListRelationFilter
   gm_server_logs_channel?: Prisma.XOR<Prisma.Gm_server_logs_channelNullableScalarRelationFilter, Prisma.gm_server_logs_channelWhereInput> | null
   gm_server_logs_triggers?: Prisma.Gm_server_logs_triggersListRelationFilter
@@ -334,6 +335,7 @@ export type gm_serverOrderByWithRelationInput = {
   isPublic?: Prisma.SortOrder
   gm_guild?: Prisma.gm_guildOrderByWithRelationInput
   gm_server_ban?: Prisma.gm_server_banOrderByRelationAggregateInput
+  gm_server_custom_value?: Prisma.gm_server_custom_valueOrderByRelationAggregateInput
   gm_server_leaderboard_options?: Prisma.gm_server_leaderboard_optionsOrderByRelationAggregateInput
   gm_server_logs_channel?: Prisma.gm_server_logs_channelOrderByWithRelationInput
   gm_server_logs_triggers?: Prisma.gm_server_logs_triggersOrderByRelationAggregateInput
@@ -382,6 +384,7 @@ export type gm_serverWhereUniqueInput = Prisma.AtLeast<{
   isPublic?: Prisma.BoolFilter<"gm_server"> | boolean
   gm_guild?: Prisma.XOR<Prisma.Gm_guildScalarRelationFilter, Prisma.gm_guildWhereInput>
   gm_server_ban?: Prisma.Gm_server_banListRelationFilter
+  gm_server_custom_value?: Prisma.Gm_server_custom_valueListRelationFilter
   gm_server_leaderboard_options?: Prisma.Gm_server_leaderboard_optionsListRelationFilter
   gm_server_logs_channel?: Prisma.XOR<Prisma.Gm_server_logs_channelNullableScalarRelationFilter, Prisma.gm_server_logs_channelWhereInput> | null
   gm_server_logs_triggers?: Prisma.Gm_server_logs_triggersListRelationFilter
@@ -467,6 +470,7 @@ export type gm_serverCreateInput = {
   isPublic?: boolean
   gm_guild: Prisma.gm_guildCreateNestedOneWithoutGm_serverInput
   gm_server_ban?: Prisma.gm_server_banCreateNestedManyWithoutGm_serverInput
+  gm_server_custom_value?: Prisma.gm_server_custom_valueCreateNestedManyWithoutGm_serverInput
   gm_server_leaderboard_options?: Prisma.gm_server_leaderboard_optionsCreateNestedManyWithoutGm_serverInput
   gm_server_logs_channel?: Prisma.gm_server_logs_channelCreateNestedOneWithoutGm_serverInput
   gm_server_logs_triggers?: Prisma.gm_server_logs_triggersCreateNestedManyWithoutGm_serverInput
@@ -510,6 +514,7 @@ export type gm_serverUncheckedCreateInput = {
   description?: string | null
   isPublic?: boolean
   gm_server_ban?: Prisma.gm_server_banUncheckedCreateNestedManyWithoutGm_serverInput
+  gm_server_custom_value?: Prisma.gm_server_custom_valueUncheckedCreateNestedManyWithoutGm_serverInput
   gm_server_leaderboard_options?: Prisma.gm_server_leaderboard_optionsUncheckedCreateNestedManyWithoutGm_serverInput
   gm_server_logs_channel?: Prisma.gm_server_logs_channelUncheckedCreateNestedOneWithoutGm_serverInput
   gm_server_logs_triggers?: Prisma.gm_server_logs_triggersUncheckedCreateNestedManyWithoutGm_serverInput
@@ -553,6 +558,7 @@ export type gm_serverUpdateInput = {
   isPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
   gm_guild?: Prisma.gm_guildUpdateOneRequiredWithoutGm_serverNestedInput
   gm_server_ban?: Prisma.gm_server_banUpdateManyWithoutGm_serverNestedInput
+  gm_server_custom_value?: Prisma.gm_server_custom_valueUpdateManyWithoutGm_serverNestedInput
   gm_server_leaderboard_options?: Prisma.gm_server_leaderboard_optionsUpdateManyWithoutGm_serverNestedInput
   gm_server_logs_channel?: Prisma.gm_server_logs_channelUpdateOneWithoutGm_serverNestedInput
   gm_server_logs_triggers?: Prisma.gm_server_logs_triggersUpdateManyWithoutGm_serverNestedInput
@@ -596,6 +602,7 @@ export type gm_serverUncheckedUpdateInput = {
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
   gm_server_ban?: Prisma.gm_server_banUncheckedUpdateManyWithoutGm_serverNestedInput
+  gm_server_custom_value?: Prisma.gm_server_custom_valueUncheckedUpdateManyWithoutGm_serverNestedInput
   gm_server_leaderboard_options?: Prisma.gm_server_leaderboard_optionsUncheckedUpdateManyWithoutGm_serverNestedInput
   gm_server_logs_channel?: Prisma.gm_server_logs_channelUncheckedUpdateOneWithoutGm_serverNestedInput
   gm_server_logs_triggers?: Prisma.gm_server_logs_triggersUncheckedUpdateManyWithoutGm_serverNestedInput
@@ -798,6 +805,20 @@ export type gm_serverUncheckedUpdateManyWithoutGm_guildNestedInput = {
   update?: Prisma.gm_serverUpdateWithWhereUniqueWithoutGm_guildInput | Prisma.gm_serverUpdateWithWhereUniqueWithoutGm_guildInput[]
   updateMany?: Prisma.gm_serverUpdateManyWithWhereWithoutGm_guildInput | Prisma.gm_serverUpdateManyWithWhereWithoutGm_guildInput[]
   deleteMany?: Prisma.gm_serverScalarWhereInput | Prisma.gm_serverScalarWhereInput[]
+}
+
+export type gm_serverCreateNestedOneWithoutGm_server_custom_valueInput = {
+  create?: Prisma.XOR<Prisma.gm_serverCreateWithoutGm_server_custom_valueInput, Prisma.gm_serverUncheckedCreateWithoutGm_server_custom_valueInput>
+  connectOrCreate?: Prisma.gm_serverCreateOrConnectWithoutGm_server_custom_valueInput
+  connect?: Prisma.gm_serverWhereUniqueInput
+}
+
+export type gm_serverUpdateOneRequiredWithoutGm_server_custom_valueNestedInput = {
+  create?: Prisma.XOR<Prisma.gm_serverCreateWithoutGm_server_custom_valueInput, Prisma.gm_serverUncheckedCreateWithoutGm_server_custom_valueInput>
+  connectOrCreate?: Prisma.gm_serverCreateOrConnectWithoutGm_server_custom_valueInput
+  upsert?: Prisma.gm_serverUpsertWithoutGm_server_custom_valueInput
+  connect?: Prisma.gm_serverWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.gm_serverUpdateToOneWithWhereWithoutGm_server_custom_valueInput, Prisma.gm_serverUpdateWithoutGm_server_custom_valueInput>, Prisma.gm_serverUncheckedUpdateWithoutGm_server_custom_valueInput>
 }
 
 export type gm_serverCreateNestedOneWithoutGm_server_leaderboard_optionsInput = {
@@ -1185,6 +1206,7 @@ export type gm_serverCreateWithoutGm_guildInput = {
   description?: string | null
   isPublic?: boolean
   gm_server_ban?: Prisma.gm_server_banCreateNestedManyWithoutGm_serverInput
+  gm_server_custom_value?: Prisma.gm_server_custom_valueCreateNestedManyWithoutGm_serverInput
   gm_server_leaderboard_options?: Prisma.gm_server_leaderboard_optionsCreateNestedManyWithoutGm_serverInput
   gm_server_logs_channel?: Prisma.gm_server_logs_channelCreateNestedOneWithoutGm_serverInput
   gm_server_logs_triggers?: Prisma.gm_server_logs_triggersCreateNestedManyWithoutGm_serverInput
@@ -1227,6 +1249,7 @@ export type gm_serverUncheckedCreateWithoutGm_guildInput = {
   description?: string | null
   isPublic?: boolean
   gm_server_ban?: Prisma.gm_server_banUncheckedCreateNestedManyWithoutGm_serverInput
+  gm_server_custom_value?: Prisma.gm_server_custom_valueUncheckedCreateNestedManyWithoutGm_serverInput
   gm_server_leaderboard_options?: Prisma.gm_server_leaderboard_optionsUncheckedCreateNestedManyWithoutGm_serverInput
   gm_server_logs_channel?: Prisma.gm_server_logs_channelUncheckedCreateNestedOneWithoutGm_serverInput
   gm_server_logs_triggers?: Prisma.gm_server_logs_triggersUncheckedCreateNestedManyWithoutGm_serverInput
@@ -1300,6 +1323,194 @@ export type gm_serverScalarWhereInput = {
   isPublic?: Prisma.BoolFilter<"gm_server"> | boolean
 }
 
+export type gm_serverCreateWithoutGm_server_custom_valueInput = {
+  id: string
+  token: string
+  publicTempToken?: string | null
+  ip?: string | null
+  port?: string | null
+  name?: string | null
+  image?: string | null
+  verified?: boolean
+  bump?: number
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  description?: string | null
+  isPublic?: boolean
+  gm_guild: Prisma.gm_guildCreateNestedOneWithoutGm_serverInput
+  gm_server_ban?: Prisma.gm_server_banCreateNestedManyWithoutGm_serverInput
+  gm_server_leaderboard_options?: Prisma.gm_server_leaderboard_optionsCreateNestedManyWithoutGm_serverInput
+  gm_server_logs_channel?: Prisma.gm_server_logs_channelCreateNestedOneWithoutGm_serverInput
+  gm_server_logs_triggers?: Prisma.gm_server_logs_triggersCreateNestedManyWithoutGm_serverInput
+  gm_server_pseudo?: Prisma.gm_server_pseudoCreateNestedManyWithoutGm_serverInput
+  gm_server_report_bugs?: Prisma.gm_server_report_bugsCreateNestedManyWithoutGm_serverInput
+  gm_server_roles?: Prisma.gm_server_rolesCreateNestedManyWithoutGm_serverInput
+  gm_server_screenshot_channels?: Prisma.gm_server_screenshot_channelsCreateNestedManyWithoutGm_serverInput
+  gm_server_screenshots?: Prisma.gm_server_screenshotsCreateNestedManyWithoutGm_serverInput
+  gm_server_settings?: Prisma.gm_server_settingsCreateNestedManyWithoutGm_serverInput
+  gm_server_stat?: Prisma.gm_server_statCreateNestedManyWithoutGm_serverInput
+  gm_server_stat_session?: Prisma.gm_server_stat_sessionCreateNestedManyWithoutGm_serverInput
+  gm_server_stat_team_time?: Prisma.gm_server_stat_team_timeCreateNestedManyWithoutGm_serverInput
+  gm_server_status?: Prisma.gm_server_statusCreateNestedOneWithoutGm_serverInput
+  gm_server_status_history?: Prisma.gm_server_status_historyCreateNestedManyWithoutGm_serverInput
+  gm_server_sync_chat_filter?: Prisma.gm_server_sync_chat_filterCreateNestedManyWithoutGm_serverInput
+  gm_server_sync_roles?: Prisma.gm_server_sync_rolesCreateNestedManyWithoutGm_serverInput
+  gm_server_sync_team_roles?: Prisma.gm_server_sync_team_rolesCreateNestedManyWithoutGm_serverInput
+  gm_server_vote?: Prisma.gm_server_voteCreateNestedManyWithoutGm_serverInput
+  gm_server_vote_channels?: Prisma.gm_server_vote_channelsCreateNestedOneWithoutGm_serverInput
+  gm_server_warn?: Prisma.gm_server_warnCreateNestedManyWithoutGm_serverInput
+  gm_server_warn_options?: Prisma.gm_server_warn_optionsCreateNestedManyWithoutGm_serverInput
+  gm_status?: Prisma.gm_statusCreateNestedOneWithoutGm_serverInput
+  gm_status_button?: Prisma.gm_status_buttonCreateNestedManyWithoutGm_serverInput
+  gm_server_status_channel?: Prisma.gm_server_status_channelCreateNestedManyWithoutGm_serverInput
+  gm_sync_chat?: Prisma.gm_sync_chatCreateNestedManyWithoutGm_serverInput
+}
+
+export type gm_serverUncheckedCreateWithoutGm_server_custom_valueInput = {
+  id: string
+  token: string
+  publicTempToken?: string | null
+  guild: string
+  ip?: string | null
+  port?: string | null
+  name?: string | null
+  image?: string | null
+  verified?: boolean
+  bump?: number
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  description?: string | null
+  isPublic?: boolean
+  gm_server_ban?: Prisma.gm_server_banUncheckedCreateNestedManyWithoutGm_serverInput
+  gm_server_leaderboard_options?: Prisma.gm_server_leaderboard_optionsUncheckedCreateNestedManyWithoutGm_serverInput
+  gm_server_logs_channel?: Prisma.gm_server_logs_channelUncheckedCreateNestedOneWithoutGm_serverInput
+  gm_server_logs_triggers?: Prisma.gm_server_logs_triggersUncheckedCreateNestedManyWithoutGm_serverInput
+  gm_server_pseudo?: Prisma.gm_server_pseudoUncheckedCreateNestedManyWithoutGm_serverInput
+  gm_server_report_bugs?: Prisma.gm_server_report_bugsUncheckedCreateNestedManyWithoutGm_serverInput
+  gm_server_roles?: Prisma.gm_server_rolesUncheckedCreateNestedManyWithoutGm_serverInput
+  gm_server_screenshot_channels?: Prisma.gm_server_screenshot_channelsUncheckedCreateNestedManyWithoutGm_serverInput
+  gm_server_screenshots?: Prisma.gm_server_screenshotsUncheckedCreateNestedManyWithoutGm_serverInput
+  gm_server_settings?: Prisma.gm_server_settingsUncheckedCreateNestedManyWithoutGm_serverInput
+  gm_server_stat?: Prisma.gm_server_statUncheckedCreateNestedManyWithoutGm_serverInput
+  gm_server_stat_session?: Prisma.gm_server_stat_sessionUncheckedCreateNestedManyWithoutGm_serverInput
+  gm_server_stat_team_time?: Prisma.gm_server_stat_team_timeUncheckedCreateNestedManyWithoutGm_serverInput
+  gm_server_status?: Prisma.gm_server_statusUncheckedCreateNestedOneWithoutGm_serverInput
+  gm_server_status_history?: Prisma.gm_server_status_historyUncheckedCreateNestedManyWithoutGm_serverInput
+  gm_server_sync_chat_filter?: Prisma.gm_server_sync_chat_filterUncheckedCreateNestedManyWithoutGm_serverInput
+  gm_server_sync_roles?: Prisma.gm_server_sync_rolesUncheckedCreateNestedManyWithoutGm_serverInput
+  gm_server_sync_team_roles?: Prisma.gm_server_sync_team_rolesUncheckedCreateNestedManyWithoutGm_serverInput
+  gm_server_vote?: Prisma.gm_server_voteUncheckedCreateNestedManyWithoutGm_serverInput
+  gm_server_vote_channels?: Prisma.gm_server_vote_channelsUncheckedCreateNestedOneWithoutGm_serverInput
+  gm_server_warn?: Prisma.gm_server_warnUncheckedCreateNestedManyWithoutGm_serverInput
+  gm_server_warn_options?: Prisma.gm_server_warn_optionsUncheckedCreateNestedManyWithoutGm_serverInput
+  gm_status?: Prisma.gm_statusUncheckedCreateNestedOneWithoutGm_serverInput
+  gm_status_button?: Prisma.gm_status_buttonUncheckedCreateNestedManyWithoutGm_serverInput
+  gm_server_status_channel?: Prisma.gm_server_status_channelUncheckedCreateNestedManyWithoutGm_serverInput
+  gm_sync_chat?: Prisma.gm_sync_chatUncheckedCreateNestedManyWithoutGm_serverInput
+}
+
+export type gm_serverCreateOrConnectWithoutGm_server_custom_valueInput = {
+  where: Prisma.gm_serverWhereUniqueInput
+  create: Prisma.XOR<Prisma.gm_serverCreateWithoutGm_server_custom_valueInput, Prisma.gm_serverUncheckedCreateWithoutGm_server_custom_valueInput>
+}
+
+export type gm_serverUpsertWithoutGm_server_custom_valueInput = {
+  update: Prisma.XOR<Prisma.gm_serverUpdateWithoutGm_server_custom_valueInput, Prisma.gm_serverUncheckedUpdateWithoutGm_server_custom_valueInput>
+  create: Prisma.XOR<Prisma.gm_serverCreateWithoutGm_server_custom_valueInput, Prisma.gm_serverUncheckedCreateWithoutGm_server_custom_valueInput>
+  where?: Prisma.gm_serverWhereInput
+}
+
+export type gm_serverUpdateToOneWithWhereWithoutGm_server_custom_valueInput = {
+  where?: Prisma.gm_serverWhereInput
+  data: Prisma.XOR<Prisma.gm_serverUpdateWithoutGm_server_custom_valueInput, Prisma.gm_serverUncheckedUpdateWithoutGm_server_custom_valueInput>
+}
+
+export type gm_serverUpdateWithoutGm_server_custom_valueInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  token?: Prisma.StringFieldUpdateOperationsInput | string
+  publicTempToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  ip?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  port?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  verified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  bump?: Prisma.IntFieldUpdateOperationsInput | number
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  gm_guild?: Prisma.gm_guildUpdateOneRequiredWithoutGm_serverNestedInput
+  gm_server_ban?: Prisma.gm_server_banUpdateManyWithoutGm_serverNestedInput
+  gm_server_leaderboard_options?: Prisma.gm_server_leaderboard_optionsUpdateManyWithoutGm_serverNestedInput
+  gm_server_logs_channel?: Prisma.gm_server_logs_channelUpdateOneWithoutGm_serverNestedInput
+  gm_server_logs_triggers?: Prisma.gm_server_logs_triggersUpdateManyWithoutGm_serverNestedInput
+  gm_server_pseudo?: Prisma.gm_server_pseudoUpdateManyWithoutGm_serverNestedInput
+  gm_server_report_bugs?: Prisma.gm_server_report_bugsUpdateManyWithoutGm_serverNestedInput
+  gm_server_roles?: Prisma.gm_server_rolesUpdateManyWithoutGm_serverNestedInput
+  gm_server_screenshot_channels?: Prisma.gm_server_screenshot_channelsUpdateManyWithoutGm_serverNestedInput
+  gm_server_screenshots?: Prisma.gm_server_screenshotsUpdateManyWithoutGm_serverNestedInput
+  gm_server_settings?: Prisma.gm_server_settingsUpdateManyWithoutGm_serverNestedInput
+  gm_server_stat?: Prisma.gm_server_statUpdateManyWithoutGm_serverNestedInput
+  gm_server_stat_session?: Prisma.gm_server_stat_sessionUpdateManyWithoutGm_serverNestedInput
+  gm_server_stat_team_time?: Prisma.gm_server_stat_team_timeUpdateManyWithoutGm_serverNestedInput
+  gm_server_status?: Prisma.gm_server_statusUpdateOneWithoutGm_serverNestedInput
+  gm_server_status_history?: Prisma.gm_server_status_historyUpdateManyWithoutGm_serverNestedInput
+  gm_server_sync_chat_filter?: Prisma.gm_server_sync_chat_filterUpdateManyWithoutGm_serverNestedInput
+  gm_server_sync_roles?: Prisma.gm_server_sync_rolesUpdateManyWithoutGm_serverNestedInput
+  gm_server_sync_team_roles?: Prisma.gm_server_sync_team_rolesUpdateManyWithoutGm_serverNestedInput
+  gm_server_vote?: Prisma.gm_server_voteUpdateManyWithoutGm_serverNestedInput
+  gm_server_vote_channels?: Prisma.gm_server_vote_channelsUpdateOneWithoutGm_serverNestedInput
+  gm_server_warn?: Prisma.gm_server_warnUpdateManyWithoutGm_serverNestedInput
+  gm_server_warn_options?: Prisma.gm_server_warn_optionsUpdateManyWithoutGm_serverNestedInput
+  gm_status?: Prisma.gm_statusUpdateOneWithoutGm_serverNestedInput
+  gm_status_button?: Prisma.gm_status_buttonUpdateManyWithoutGm_serverNestedInput
+  gm_server_status_channel?: Prisma.gm_server_status_channelUpdateManyWithoutGm_serverNestedInput
+  gm_sync_chat?: Prisma.gm_sync_chatUpdateManyWithoutGm_serverNestedInput
+}
+
+export type gm_serverUncheckedUpdateWithoutGm_server_custom_valueInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  token?: Prisma.StringFieldUpdateOperationsInput | string
+  publicTempToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  guild?: Prisma.StringFieldUpdateOperationsInput | string
+  ip?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  port?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  verified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  bump?: Prisma.IntFieldUpdateOperationsInput | number
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  gm_server_ban?: Prisma.gm_server_banUncheckedUpdateManyWithoutGm_serverNestedInput
+  gm_server_leaderboard_options?: Prisma.gm_server_leaderboard_optionsUncheckedUpdateManyWithoutGm_serverNestedInput
+  gm_server_logs_channel?: Prisma.gm_server_logs_channelUncheckedUpdateOneWithoutGm_serverNestedInput
+  gm_server_logs_triggers?: Prisma.gm_server_logs_triggersUncheckedUpdateManyWithoutGm_serverNestedInput
+  gm_server_pseudo?: Prisma.gm_server_pseudoUncheckedUpdateManyWithoutGm_serverNestedInput
+  gm_server_report_bugs?: Prisma.gm_server_report_bugsUncheckedUpdateManyWithoutGm_serverNestedInput
+  gm_server_roles?: Prisma.gm_server_rolesUncheckedUpdateManyWithoutGm_serverNestedInput
+  gm_server_screenshot_channels?: Prisma.gm_server_screenshot_channelsUncheckedUpdateManyWithoutGm_serverNestedInput
+  gm_server_screenshots?: Prisma.gm_server_screenshotsUncheckedUpdateManyWithoutGm_serverNestedInput
+  gm_server_settings?: Prisma.gm_server_settingsUncheckedUpdateManyWithoutGm_serverNestedInput
+  gm_server_stat?: Prisma.gm_server_statUncheckedUpdateManyWithoutGm_serverNestedInput
+  gm_server_stat_session?: Prisma.gm_server_stat_sessionUncheckedUpdateManyWithoutGm_serverNestedInput
+  gm_server_stat_team_time?: Prisma.gm_server_stat_team_timeUncheckedUpdateManyWithoutGm_serverNestedInput
+  gm_server_status?: Prisma.gm_server_statusUncheckedUpdateOneWithoutGm_serverNestedInput
+  gm_server_status_history?: Prisma.gm_server_status_historyUncheckedUpdateManyWithoutGm_serverNestedInput
+  gm_server_sync_chat_filter?: Prisma.gm_server_sync_chat_filterUncheckedUpdateManyWithoutGm_serverNestedInput
+  gm_server_sync_roles?: Prisma.gm_server_sync_rolesUncheckedUpdateManyWithoutGm_serverNestedInput
+  gm_server_sync_team_roles?: Prisma.gm_server_sync_team_rolesUncheckedUpdateManyWithoutGm_serverNestedInput
+  gm_server_vote?: Prisma.gm_server_voteUncheckedUpdateManyWithoutGm_serverNestedInput
+  gm_server_vote_channels?: Prisma.gm_server_vote_channelsUncheckedUpdateOneWithoutGm_serverNestedInput
+  gm_server_warn?: Prisma.gm_server_warnUncheckedUpdateManyWithoutGm_serverNestedInput
+  gm_server_warn_options?: Prisma.gm_server_warn_optionsUncheckedUpdateManyWithoutGm_serverNestedInput
+  gm_status?: Prisma.gm_statusUncheckedUpdateOneWithoutGm_serverNestedInput
+  gm_status_button?: Prisma.gm_status_buttonUncheckedUpdateManyWithoutGm_serverNestedInput
+  gm_server_status_channel?: Prisma.gm_server_status_channelUncheckedUpdateManyWithoutGm_serverNestedInput
+  gm_sync_chat?: Prisma.gm_sync_chatUncheckedUpdateManyWithoutGm_serverNestedInput
+}
+
 export type gm_serverCreateWithoutGm_server_leaderboard_optionsInput = {
   id: string
   token: string
@@ -1316,6 +1527,7 @@ export type gm_serverCreateWithoutGm_server_leaderboard_optionsInput = {
   isPublic?: boolean
   gm_guild: Prisma.gm_guildCreateNestedOneWithoutGm_serverInput
   gm_server_ban?: Prisma.gm_server_banCreateNestedManyWithoutGm_serverInput
+  gm_server_custom_value?: Prisma.gm_server_custom_valueCreateNestedManyWithoutGm_serverInput
   gm_server_logs_channel?: Prisma.gm_server_logs_channelCreateNestedOneWithoutGm_serverInput
   gm_server_logs_triggers?: Prisma.gm_server_logs_triggersCreateNestedManyWithoutGm_serverInput
   gm_server_pseudo?: Prisma.gm_server_pseudoCreateNestedManyWithoutGm_serverInput
@@ -1358,6 +1570,7 @@ export type gm_serverUncheckedCreateWithoutGm_server_leaderboard_optionsInput = 
   description?: string | null
   isPublic?: boolean
   gm_server_ban?: Prisma.gm_server_banUncheckedCreateNestedManyWithoutGm_serverInput
+  gm_server_custom_value?: Prisma.gm_server_custom_valueUncheckedCreateNestedManyWithoutGm_serverInput
   gm_server_logs_channel?: Prisma.gm_server_logs_channelUncheckedCreateNestedOneWithoutGm_serverInput
   gm_server_logs_triggers?: Prisma.gm_server_logs_triggersUncheckedCreateNestedManyWithoutGm_serverInput
   gm_server_pseudo?: Prisma.gm_server_pseudoUncheckedCreateNestedManyWithoutGm_serverInput
@@ -1416,6 +1629,7 @@ export type gm_serverUpdateWithoutGm_server_leaderboard_optionsInput = {
   isPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
   gm_guild?: Prisma.gm_guildUpdateOneRequiredWithoutGm_serverNestedInput
   gm_server_ban?: Prisma.gm_server_banUpdateManyWithoutGm_serverNestedInput
+  gm_server_custom_value?: Prisma.gm_server_custom_valueUpdateManyWithoutGm_serverNestedInput
   gm_server_logs_channel?: Prisma.gm_server_logs_channelUpdateOneWithoutGm_serverNestedInput
   gm_server_logs_triggers?: Prisma.gm_server_logs_triggersUpdateManyWithoutGm_serverNestedInput
   gm_server_pseudo?: Prisma.gm_server_pseudoUpdateManyWithoutGm_serverNestedInput
@@ -1458,6 +1672,7 @@ export type gm_serverUncheckedUpdateWithoutGm_server_leaderboard_optionsInput = 
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
   gm_server_ban?: Prisma.gm_server_banUncheckedUpdateManyWithoutGm_serverNestedInput
+  gm_server_custom_value?: Prisma.gm_server_custom_valueUncheckedUpdateManyWithoutGm_serverNestedInput
   gm_server_logs_channel?: Prisma.gm_server_logs_channelUncheckedUpdateOneWithoutGm_serverNestedInput
   gm_server_logs_triggers?: Prisma.gm_server_logs_triggersUncheckedUpdateManyWithoutGm_serverNestedInput
   gm_server_pseudo?: Prisma.gm_server_pseudoUncheckedUpdateManyWithoutGm_serverNestedInput
@@ -1500,6 +1715,7 @@ export type gm_serverCreateWithoutGm_server_logs_channelInput = {
   isPublic?: boolean
   gm_guild: Prisma.gm_guildCreateNestedOneWithoutGm_serverInput
   gm_server_ban?: Prisma.gm_server_banCreateNestedManyWithoutGm_serverInput
+  gm_server_custom_value?: Prisma.gm_server_custom_valueCreateNestedManyWithoutGm_serverInput
   gm_server_leaderboard_options?: Prisma.gm_server_leaderboard_optionsCreateNestedManyWithoutGm_serverInput
   gm_server_logs_triggers?: Prisma.gm_server_logs_triggersCreateNestedManyWithoutGm_serverInput
   gm_server_pseudo?: Prisma.gm_server_pseudoCreateNestedManyWithoutGm_serverInput
@@ -1542,6 +1758,7 @@ export type gm_serverUncheckedCreateWithoutGm_server_logs_channelInput = {
   description?: string | null
   isPublic?: boolean
   gm_server_ban?: Prisma.gm_server_banUncheckedCreateNestedManyWithoutGm_serverInput
+  gm_server_custom_value?: Prisma.gm_server_custom_valueUncheckedCreateNestedManyWithoutGm_serverInput
   gm_server_leaderboard_options?: Prisma.gm_server_leaderboard_optionsUncheckedCreateNestedManyWithoutGm_serverInput
   gm_server_logs_triggers?: Prisma.gm_server_logs_triggersUncheckedCreateNestedManyWithoutGm_serverInput
   gm_server_pseudo?: Prisma.gm_server_pseudoUncheckedCreateNestedManyWithoutGm_serverInput
@@ -1600,6 +1817,7 @@ export type gm_serverUpdateWithoutGm_server_logs_channelInput = {
   isPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
   gm_guild?: Prisma.gm_guildUpdateOneRequiredWithoutGm_serverNestedInput
   gm_server_ban?: Prisma.gm_server_banUpdateManyWithoutGm_serverNestedInput
+  gm_server_custom_value?: Prisma.gm_server_custom_valueUpdateManyWithoutGm_serverNestedInput
   gm_server_leaderboard_options?: Prisma.gm_server_leaderboard_optionsUpdateManyWithoutGm_serverNestedInput
   gm_server_logs_triggers?: Prisma.gm_server_logs_triggersUpdateManyWithoutGm_serverNestedInput
   gm_server_pseudo?: Prisma.gm_server_pseudoUpdateManyWithoutGm_serverNestedInput
@@ -1642,6 +1860,7 @@ export type gm_serverUncheckedUpdateWithoutGm_server_logs_channelInput = {
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
   gm_server_ban?: Prisma.gm_server_banUncheckedUpdateManyWithoutGm_serverNestedInput
+  gm_server_custom_value?: Prisma.gm_server_custom_valueUncheckedUpdateManyWithoutGm_serverNestedInput
   gm_server_leaderboard_options?: Prisma.gm_server_leaderboard_optionsUncheckedUpdateManyWithoutGm_serverNestedInput
   gm_server_logs_triggers?: Prisma.gm_server_logs_triggersUncheckedUpdateManyWithoutGm_serverNestedInput
   gm_server_pseudo?: Prisma.gm_server_pseudoUncheckedUpdateManyWithoutGm_serverNestedInput
@@ -1684,6 +1903,7 @@ export type gm_serverCreateWithoutGm_server_pseudoInput = {
   isPublic?: boolean
   gm_guild: Prisma.gm_guildCreateNestedOneWithoutGm_serverInput
   gm_server_ban?: Prisma.gm_server_banCreateNestedManyWithoutGm_serverInput
+  gm_server_custom_value?: Prisma.gm_server_custom_valueCreateNestedManyWithoutGm_serverInput
   gm_server_leaderboard_options?: Prisma.gm_server_leaderboard_optionsCreateNestedManyWithoutGm_serverInput
   gm_server_logs_channel?: Prisma.gm_server_logs_channelCreateNestedOneWithoutGm_serverInput
   gm_server_logs_triggers?: Prisma.gm_server_logs_triggersCreateNestedManyWithoutGm_serverInput
@@ -1726,6 +1946,7 @@ export type gm_serverUncheckedCreateWithoutGm_server_pseudoInput = {
   description?: string | null
   isPublic?: boolean
   gm_server_ban?: Prisma.gm_server_banUncheckedCreateNestedManyWithoutGm_serverInput
+  gm_server_custom_value?: Prisma.gm_server_custom_valueUncheckedCreateNestedManyWithoutGm_serverInput
   gm_server_leaderboard_options?: Prisma.gm_server_leaderboard_optionsUncheckedCreateNestedManyWithoutGm_serverInput
   gm_server_logs_channel?: Prisma.gm_server_logs_channelUncheckedCreateNestedOneWithoutGm_serverInput
   gm_server_logs_triggers?: Prisma.gm_server_logs_triggersUncheckedCreateNestedManyWithoutGm_serverInput
@@ -1784,6 +2005,7 @@ export type gm_serverUpdateWithoutGm_server_pseudoInput = {
   isPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
   gm_guild?: Prisma.gm_guildUpdateOneRequiredWithoutGm_serverNestedInput
   gm_server_ban?: Prisma.gm_server_banUpdateManyWithoutGm_serverNestedInput
+  gm_server_custom_value?: Prisma.gm_server_custom_valueUpdateManyWithoutGm_serverNestedInput
   gm_server_leaderboard_options?: Prisma.gm_server_leaderboard_optionsUpdateManyWithoutGm_serverNestedInput
   gm_server_logs_channel?: Prisma.gm_server_logs_channelUpdateOneWithoutGm_serverNestedInput
   gm_server_logs_triggers?: Prisma.gm_server_logs_triggersUpdateManyWithoutGm_serverNestedInput
@@ -1826,6 +2048,7 @@ export type gm_serverUncheckedUpdateWithoutGm_server_pseudoInput = {
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
   gm_server_ban?: Prisma.gm_server_banUncheckedUpdateManyWithoutGm_serverNestedInput
+  gm_server_custom_value?: Prisma.gm_server_custom_valueUncheckedUpdateManyWithoutGm_serverNestedInput
   gm_server_leaderboard_options?: Prisma.gm_server_leaderboard_optionsUncheckedUpdateManyWithoutGm_serverNestedInput
   gm_server_logs_channel?: Prisma.gm_server_logs_channelUncheckedUpdateOneWithoutGm_serverNestedInput
   gm_server_logs_triggers?: Prisma.gm_server_logs_triggersUncheckedUpdateManyWithoutGm_serverNestedInput
@@ -1868,6 +2091,7 @@ export type gm_serverCreateWithoutGm_server_report_bugsInput = {
   isPublic?: boolean
   gm_guild: Prisma.gm_guildCreateNestedOneWithoutGm_serverInput
   gm_server_ban?: Prisma.gm_server_banCreateNestedManyWithoutGm_serverInput
+  gm_server_custom_value?: Prisma.gm_server_custom_valueCreateNestedManyWithoutGm_serverInput
   gm_server_leaderboard_options?: Prisma.gm_server_leaderboard_optionsCreateNestedManyWithoutGm_serverInput
   gm_server_logs_channel?: Prisma.gm_server_logs_channelCreateNestedOneWithoutGm_serverInput
   gm_server_logs_triggers?: Prisma.gm_server_logs_triggersCreateNestedManyWithoutGm_serverInput
@@ -1910,6 +2134,7 @@ export type gm_serverUncheckedCreateWithoutGm_server_report_bugsInput = {
   description?: string | null
   isPublic?: boolean
   gm_server_ban?: Prisma.gm_server_banUncheckedCreateNestedManyWithoutGm_serverInput
+  gm_server_custom_value?: Prisma.gm_server_custom_valueUncheckedCreateNestedManyWithoutGm_serverInput
   gm_server_leaderboard_options?: Prisma.gm_server_leaderboard_optionsUncheckedCreateNestedManyWithoutGm_serverInput
   gm_server_logs_channel?: Prisma.gm_server_logs_channelUncheckedCreateNestedOneWithoutGm_serverInput
   gm_server_logs_triggers?: Prisma.gm_server_logs_triggersUncheckedCreateNestedManyWithoutGm_serverInput
@@ -1968,6 +2193,7 @@ export type gm_serverUpdateWithoutGm_server_report_bugsInput = {
   isPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
   gm_guild?: Prisma.gm_guildUpdateOneRequiredWithoutGm_serverNestedInput
   gm_server_ban?: Prisma.gm_server_banUpdateManyWithoutGm_serverNestedInput
+  gm_server_custom_value?: Prisma.gm_server_custom_valueUpdateManyWithoutGm_serverNestedInput
   gm_server_leaderboard_options?: Prisma.gm_server_leaderboard_optionsUpdateManyWithoutGm_serverNestedInput
   gm_server_logs_channel?: Prisma.gm_server_logs_channelUpdateOneWithoutGm_serverNestedInput
   gm_server_logs_triggers?: Prisma.gm_server_logs_triggersUpdateManyWithoutGm_serverNestedInput
@@ -2010,6 +2236,7 @@ export type gm_serverUncheckedUpdateWithoutGm_server_report_bugsInput = {
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
   gm_server_ban?: Prisma.gm_server_banUncheckedUpdateManyWithoutGm_serverNestedInput
+  gm_server_custom_value?: Prisma.gm_server_custom_valueUncheckedUpdateManyWithoutGm_serverNestedInput
   gm_server_leaderboard_options?: Prisma.gm_server_leaderboard_optionsUncheckedUpdateManyWithoutGm_serverNestedInput
   gm_server_logs_channel?: Prisma.gm_server_logs_channelUncheckedUpdateOneWithoutGm_serverNestedInput
   gm_server_logs_triggers?: Prisma.gm_server_logs_triggersUncheckedUpdateManyWithoutGm_serverNestedInput
@@ -2052,6 +2279,7 @@ export type gm_serverCreateWithoutGm_server_rolesInput = {
   isPublic?: boolean
   gm_guild: Prisma.gm_guildCreateNestedOneWithoutGm_serverInput
   gm_server_ban?: Prisma.gm_server_banCreateNestedManyWithoutGm_serverInput
+  gm_server_custom_value?: Prisma.gm_server_custom_valueCreateNestedManyWithoutGm_serverInput
   gm_server_leaderboard_options?: Prisma.gm_server_leaderboard_optionsCreateNestedManyWithoutGm_serverInput
   gm_server_logs_channel?: Prisma.gm_server_logs_channelCreateNestedOneWithoutGm_serverInput
   gm_server_logs_triggers?: Prisma.gm_server_logs_triggersCreateNestedManyWithoutGm_serverInput
@@ -2094,6 +2322,7 @@ export type gm_serverUncheckedCreateWithoutGm_server_rolesInput = {
   description?: string | null
   isPublic?: boolean
   gm_server_ban?: Prisma.gm_server_banUncheckedCreateNestedManyWithoutGm_serverInput
+  gm_server_custom_value?: Prisma.gm_server_custom_valueUncheckedCreateNestedManyWithoutGm_serverInput
   gm_server_leaderboard_options?: Prisma.gm_server_leaderboard_optionsUncheckedCreateNestedManyWithoutGm_serverInput
   gm_server_logs_channel?: Prisma.gm_server_logs_channelUncheckedCreateNestedOneWithoutGm_serverInput
   gm_server_logs_triggers?: Prisma.gm_server_logs_triggersUncheckedCreateNestedManyWithoutGm_serverInput
@@ -2152,6 +2381,7 @@ export type gm_serverUpdateWithoutGm_server_rolesInput = {
   isPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
   gm_guild?: Prisma.gm_guildUpdateOneRequiredWithoutGm_serverNestedInput
   gm_server_ban?: Prisma.gm_server_banUpdateManyWithoutGm_serverNestedInput
+  gm_server_custom_value?: Prisma.gm_server_custom_valueUpdateManyWithoutGm_serverNestedInput
   gm_server_leaderboard_options?: Prisma.gm_server_leaderboard_optionsUpdateManyWithoutGm_serverNestedInput
   gm_server_logs_channel?: Prisma.gm_server_logs_channelUpdateOneWithoutGm_serverNestedInput
   gm_server_logs_triggers?: Prisma.gm_server_logs_triggersUpdateManyWithoutGm_serverNestedInput
@@ -2194,6 +2424,7 @@ export type gm_serverUncheckedUpdateWithoutGm_server_rolesInput = {
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
   gm_server_ban?: Prisma.gm_server_banUncheckedUpdateManyWithoutGm_serverNestedInput
+  gm_server_custom_value?: Prisma.gm_server_custom_valueUncheckedUpdateManyWithoutGm_serverNestedInput
   gm_server_leaderboard_options?: Prisma.gm_server_leaderboard_optionsUncheckedUpdateManyWithoutGm_serverNestedInput
   gm_server_logs_channel?: Prisma.gm_server_logs_channelUncheckedUpdateOneWithoutGm_serverNestedInput
   gm_server_logs_triggers?: Prisma.gm_server_logs_triggersUncheckedUpdateManyWithoutGm_serverNestedInput
@@ -2236,6 +2467,7 @@ export type gm_serverCreateWithoutGm_server_screenshot_channelsInput = {
   isPublic?: boolean
   gm_guild: Prisma.gm_guildCreateNestedOneWithoutGm_serverInput
   gm_server_ban?: Prisma.gm_server_banCreateNestedManyWithoutGm_serverInput
+  gm_server_custom_value?: Prisma.gm_server_custom_valueCreateNestedManyWithoutGm_serverInput
   gm_server_leaderboard_options?: Prisma.gm_server_leaderboard_optionsCreateNestedManyWithoutGm_serverInput
   gm_server_logs_channel?: Prisma.gm_server_logs_channelCreateNestedOneWithoutGm_serverInput
   gm_server_logs_triggers?: Prisma.gm_server_logs_triggersCreateNestedManyWithoutGm_serverInput
@@ -2278,6 +2510,7 @@ export type gm_serverUncheckedCreateWithoutGm_server_screenshot_channelsInput = 
   description?: string | null
   isPublic?: boolean
   gm_server_ban?: Prisma.gm_server_banUncheckedCreateNestedManyWithoutGm_serverInput
+  gm_server_custom_value?: Prisma.gm_server_custom_valueUncheckedCreateNestedManyWithoutGm_serverInput
   gm_server_leaderboard_options?: Prisma.gm_server_leaderboard_optionsUncheckedCreateNestedManyWithoutGm_serverInput
   gm_server_logs_channel?: Prisma.gm_server_logs_channelUncheckedCreateNestedOneWithoutGm_serverInput
   gm_server_logs_triggers?: Prisma.gm_server_logs_triggersUncheckedCreateNestedManyWithoutGm_serverInput
@@ -2336,6 +2569,7 @@ export type gm_serverUpdateWithoutGm_server_screenshot_channelsInput = {
   isPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
   gm_guild?: Prisma.gm_guildUpdateOneRequiredWithoutGm_serverNestedInput
   gm_server_ban?: Prisma.gm_server_banUpdateManyWithoutGm_serverNestedInput
+  gm_server_custom_value?: Prisma.gm_server_custom_valueUpdateManyWithoutGm_serverNestedInput
   gm_server_leaderboard_options?: Prisma.gm_server_leaderboard_optionsUpdateManyWithoutGm_serverNestedInput
   gm_server_logs_channel?: Prisma.gm_server_logs_channelUpdateOneWithoutGm_serverNestedInput
   gm_server_logs_triggers?: Prisma.gm_server_logs_triggersUpdateManyWithoutGm_serverNestedInput
@@ -2378,6 +2612,7 @@ export type gm_serverUncheckedUpdateWithoutGm_server_screenshot_channelsInput = 
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
   gm_server_ban?: Prisma.gm_server_banUncheckedUpdateManyWithoutGm_serverNestedInput
+  gm_server_custom_value?: Prisma.gm_server_custom_valueUncheckedUpdateManyWithoutGm_serverNestedInput
   gm_server_leaderboard_options?: Prisma.gm_server_leaderboard_optionsUncheckedUpdateManyWithoutGm_serverNestedInput
   gm_server_logs_channel?: Prisma.gm_server_logs_channelUncheckedUpdateOneWithoutGm_serverNestedInput
   gm_server_logs_triggers?: Prisma.gm_server_logs_triggersUncheckedUpdateManyWithoutGm_serverNestedInput
@@ -2420,6 +2655,7 @@ export type gm_serverCreateWithoutGm_server_screenshotsInput = {
   isPublic?: boolean
   gm_guild: Prisma.gm_guildCreateNestedOneWithoutGm_serverInput
   gm_server_ban?: Prisma.gm_server_banCreateNestedManyWithoutGm_serverInput
+  gm_server_custom_value?: Prisma.gm_server_custom_valueCreateNestedManyWithoutGm_serverInput
   gm_server_leaderboard_options?: Prisma.gm_server_leaderboard_optionsCreateNestedManyWithoutGm_serverInput
   gm_server_logs_channel?: Prisma.gm_server_logs_channelCreateNestedOneWithoutGm_serverInput
   gm_server_logs_triggers?: Prisma.gm_server_logs_triggersCreateNestedManyWithoutGm_serverInput
@@ -2462,6 +2698,7 @@ export type gm_serverUncheckedCreateWithoutGm_server_screenshotsInput = {
   description?: string | null
   isPublic?: boolean
   gm_server_ban?: Prisma.gm_server_banUncheckedCreateNestedManyWithoutGm_serverInput
+  gm_server_custom_value?: Prisma.gm_server_custom_valueUncheckedCreateNestedManyWithoutGm_serverInput
   gm_server_leaderboard_options?: Prisma.gm_server_leaderboard_optionsUncheckedCreateNestedManyWithoutGm_serverInput
   gm_server_logs_channel?: Prisma.gm_server_logs_channelUncheckedCreateNestedOneWithoutGm_serverInput
   gm_server_logs_triggers?: Prisma.gm_server_logs_triggersUncheckedCreateNestedManyWithoutGm_serverInput
@@ -2520,6 +2757,7 @@ export type gm_serverUpdateWithoutGm_server_screenshotsInput = {
   isPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
   gm_guild?: Prisma.gm_guildUpdateOneRequiredWithoutGm_serverNestedInput
   gm_server_ban?: Prisma.gm_server_banUpdateManyWithoutGm_serverNestedInput
+  gm_server_custom_value?: Prisma.gm_server_custom_valueUpdateManyWithoutGm_serverNestedInput
   gm_server_leaderboard_options?: Prisma.gm_server_leaderboard_optionsUpdateManyWithoutGm_serverNestedInput
   gm_server_logs_channel?: Prisma.gm_server_logs_channelUpdateOneWithoutGm_serverNestedInput
   gm_server_logs_triggers?: Prisma.gm_server_logs_triggersUpdateManyWithoutGm_serverNestedInput
@@ -2562,6 +2800,7 @@ export type gm_serverUncheckedUpdateWithoutGm_server_screenshotsInput = {
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
   gm_server_ban?: Prisma.gm_server_banUncheckedUpdateManyWithoutGm_serverNestedInput
+  gm_server_custom_value?: Prisma.gm_server_custom_valueUncheckedUpdateManyWithoutGm_serverNestedInput
   gm_server_leaderboard_options?: Prisma.gm_server_leaderboard_optionsUncheckedUpdateManyWithoutGm_serverNestedInput
   gm_server_logs_channel?: Prisma.gm_server_logs_channelUncheckedUpdateOneWithoutGm_serverNestedInput
   gm_server_logs_triggers?: Prisma.gm_server_logs_triggersUncheckedUpdateManyWithoutGm_serverNestedInput
@@ -2604,6 +2843,7 @@ export type gm_serverCreateWithoutGm_server_settingsInput = {
   isPublic?: boolean
   gm_guild: Prisma.gm_guildCreateNestedOneWithoutGm_serverInput
   gm_server_ban?: Prisma.gm_server_banCreateNestedManyWithoutGm_serverInput
+  gm_server_custom_value?: Prisma.gm_server_custom_valueCreateNestedManyWithoutGm_serverInput
   gm_server_leaderboard_options?: Prisma.gm_server_leaderboard_optionsCreateNestedManyWithoutGm_serverInput
   gm_server_logs_channel?: Prisma.gm_server_logs_channelCreateNestedOneWithoutGm_serverInput
   gm_server_logs_triggers?: Prisma.gm_server_logs_triggersCreateNestedManyWithoutGm_serverInput
@@ -2646,6 +2886,7 @@ export type gm_serverUncheckedCreateWithoutGm_server_settingsInput = {
   description?: string | null
   isPublic?: boolean
   gm_server_ban?: Prisma.gm_server_banUncheckedCreateNestedManyWithoutGm_serverInput
+  gm_server_custom_value?: Prisma.gm_server_custom_valueUncheckedCreateNestedManyWithoutGm_serverInput
   gm_server_leaderboard_options?: Prisma.gm_server_leaderboard_optionsUncheckedCreateNestedManyWithoutGm_serverInput
   gm_server_logs_channel?: Prisma.gm_server_logs_channelUncheckedCreateNestedOneWithoutGm_serverInput
   gm_server_logs_triggers?: Prisma.gm_server_logs_triggersUncheckedCreateNestedManyWithoutGm_serverInput
@@ -2704,6 +2945,7 @@ export type gm_serverUpdateWithoutGm_server_settingsInput = {
   isPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
   gm_guild?: Prisma.gm_guildUpdateOneRequiredWithoutGm_serverNestedInput
   gm_server_ban?: Prisma.gm_server_banUpdateManyWithoutGm_serverNestedInput
+  gm_server_custom_value?: Prisma.gm_server_custom_valueUpdateManyWithoutGm_serverNestedInput
   gm_server_leaderboard_options?: Prisma.gm_server_leaderboard_optionsUpdateManyWithoutGm_serverNestedInput
   gm_server_logs_channel?: Prisma.gm_server_logs_channelUpdateOneWithoutGm_serverNestedInput
   gm_server_logs_triggers?: Prisma.gm_server_logs_triggersUpdateManyWithoutGm_serverNestedInput
@@ -2746,6 +2988,7 @@ export type gm_serverUncheckedUpdateWithoutGm_server_settingsInput = {
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
   gm_server_ban?: Prisma.gm_server_banUncheckedUpdateManyWithoutGm_serverNestedInput
+  gm_server_custom_value?: Prisma.gm_server_custom_valueUncheckedUpdateManyWithoutGm_serverNestedInput
   gm_server_leaderboard_options?: Prisma.gm_server_leaderboard_optionsUncheckedUpdateManyWithoutGm_serverNestedInput
   gm_server_logs_channel?: Prisma.gm_server_logs_channelUncheckedUpdateOneWithoutGm_serverNestedInput
   gm_server_logs_triggers?: Prisma.gm_server_logs_triggersUncheckedUpdateManyWithoutGm_serverNestedInput
@@ -2788,6 +3031,7 @@ export type gm_serverCreateWithoutGm_server_statInput = {
   isPublic?: boolean
   gm_guild: Prisma.gm_guildCreateNestedOneWithoutGm_serverInput
   gm_server_ban?: Prisma.gm_server_banCreateNestedManyWithoutGm_serverInput
+  gm_server_custom_value?: Prisma.gm_server_custom_valueCreateNestedManyWithoutGm_serverInput
   gm_server_leaderboard_options?: Prisma.gm_server_leaderboard_optionsCreateNestedManyWithoutGm_serverInput
   gm_server_logs_channel?: Prisma.gm_server_logs_channelCreateNestedOneWithoutGm_serverInput
   gm_server_logs_triggers?: Prisma.gm_server_logs_triggersCreateNestedManyWithoutGm_serverInput
@@ -2830,6 +3074,7 @@ export type gm_serverUncheckedCreateWithoutGm_server_statInput = {
   description?: string | null
   isPublic?: boolean
   gm_server_ban?: Prisma.gm_server_banUncheckedCreateNestedManyWithoutGm_serverInput
+  gm_server_custom_value?: Prisma.gm_server_custom_valueUncheckedCreateNestedManyWithoutGm_serverInput
   gm_server_leaderboard_options?: Prisma.gm_server_leaderboard_optionsUncheckedCreateNestedManyWithoutGm_serverInput
   gm_server_logs_channel?: Prisma.gm_server_logs_channelUncheckedCreateNestedOneWithoutGm_serverInput
   gm_server_logs_triggers?: Prisma.gm_server_logs_triggersUncheckedCreateNestedManyWithoutGm_serverInput
@@ -2888,6 +3133,7 @@ export type gm_serverUpdateWithoutGm_server_statInput = {
   isPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
   gm_guild?: Prisma.gm_guildUpdateOneRequiredWithoutGm_serverNestedInput
   gm_server_ban?: Prisma.gm_server_banUpdateManyWithoutGm_serverNestedInput
+  gm_server_custom_value?: Prisma.gm_server_custom_valueUpdateManyWithoutGm_serverNestedInput
   gm_server_leaderboard_options?: Prisma.gm_server_leaderboard_optionsUpdateManyWithoutGm_serverNestedInput
   gm_server_logs_channel?: Prisma.gm_server_logs_channelUpdateOneWithoutGm_serverNestedInput
   gm_server_logs_triggers?: Prisma.gm_server_logs_triggersUpdateManyWithoutGm_serverNestedInput
@@ -2930,6 +3176,7 @@ export type gm_serverUncheckedUpdateWithoutGm_server_statInput = {
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
   gm_server_ban?: Prisma.gm_server_banUncheckedUpdateManyWithoutGm_serverNestedInput
+  gm_server_custom_value?: Prisma.gm_server_custom_valueUncheckedUpdateManyWithoutGm_serverNestedInput
   gm_server_leaderboard_options?: Prisma.gm_server_leaderboard_optionsUncheckedUpdateManyWithoutGm_serverNestedInput
   gm_server_logs_channel?: Prisma.gm_server_logs_channelUncheckedUpdateOneWithoutGm_serverNestedInput
   gm_server_logs_triggers?: Prisma.gm_server_logs_triggersUncheckedUpdateManyWithoutGm_serverNestedInput
@@ -2972,6 +3219,7 @@ export type gm_serverCreateWithoutGm_server_stat_team_timeInput = {
   isPublic?: boolean
   gm_guild: Prisma.gm_guildCreateNestedOneWithoutGm_serverInput
   gm_server_ban?: Prisma.gm_server_banCreateNestedManyWithoutGm_serverInput
+  gm_server_custom_value?: Prisma.gm_server_custom_valueCreateNestedManyWithoutGm_serverInput
   gm_server_leaderboard_options?: Prisma.gm_server_leaderboard_optionsCreateNestedManyWithoutGm_serverInput
   gm_server_logs_channel?: Prisma.gm_server_logs_channelCreateNestedOneWithoutGm_serverInput
   gm_server_logs_triggers?: Prisma.gm_server_logs_triggersCreateNestedManyWithoutGm_serverInput
@@ -3014,6 +3262,7 @@ export type gm_serverUncheckedCreateWithoutGm_server_stat_team_timeInput = {
   description?: string | null
   isPublic?: boolean
   gm_server_ban?: Prisma.gm_server_banUncheckedCreateNestedManyWithoutGm_serverInput
+  gm_server_custom_value?: Prisma.gm_server_custom_valueUncheckedCreateNestedManyWithoutGm_serverInput
   gm_server_leaderboard_options?: Prisma.gm_server_leaderboard_optionsUncheckedCreateNestedManyWithoutGm_serverInput
   gm_server_logs_channel?: Prisma.gm_server_logs_channelUncheckedCreateNestedOneWithoutGm_serverInput
   gm_server_logs_triggers?: Prisma.gm_server_logs_triggersUncheckedCreateNestedManyWithoutGm_serverInput
@@ -3072,6 +3321,7 @@ export type gm_serverUpdateWithoutGm_server_stat_team_timeInput = {
   isPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
   gm_guild?: Prisma.gm_guildUpdateOneRequiredWithoutGm_serverNestedInput
   gm_server_ban?: Prisma.gm_server_banUpdateManyWithoutGm_serverNestedInput
+  gm_server_custom_value?: Prisma.gm_server_custom_valueUpdateManyWithoutGm_serverNestedInput
   gm_server_leaderboard_options?: Prisma.gm_server_leaderboard_optionsUpdateManyWithoutGm_serverNestedInput
   gm_server_logs_channel?: Prisma.gm_server_logs_channelUpdateOneWithoutGm_serverNestedInput
   gm_server_logs_triggers?: Prisma.gm_server_logs_triggersUpdateManyWithoutGm_serverNestedInput
@@ -3114,6 +3364,7 @@ export type gm_serverUncheckedUpdateWithoutGm_server_stat_team_timeInput = {
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
   gm_server_ban?: Prisma.gm_server_banUncheckedUpdateManyWithoutGm_serverNestedInput
+  gm_server_custom_value?: Prisma.gm_server_custom_valueUncheckedUpdateManyWithoutGm_serverNestedInput
   gm_server_leaderboard_options?: Prisma.gm_server_leaderboard_optionsUncheckedUpdateManyWithoutGm_serverNestedInput
   gm_server_logs_channel?: Prisma.gm_server_logs_channelUncheckedUpdateOneWithoutGm_serverNestedInput
   gm_server_logs_triggers?: Prisma.gm_server_logs_triggersUncheckedUpdateManyWithoutGm_serverNestedInput
@@ -3156,6 +3407,7 @@ export type gm_serverCreateWithoutGm_server_stat_sessionInput = {
   isPublic?: boolean
   gm_guild: Prisma.gm_guildCreateNestedOneWithoutGm_serverInput
   gm_server_ban?: Prisma.gm_server_banCreateNestedManyWithoutGm_serverInput
+  gm_server_custom_value?: Prisma.gm_server_custom_valueCreateNestedManyWithoutGm_serverInput
   gm_server_leaderboard_options?: Prisma.gm_server_leaderboard_optionsCreateNestedManyWithoutGm_serverInput
   gm_server_logs_channel?: Prisma.gm_server_logs_channelCreateNestedOneWithoutGm_serverInput
   gm_server_logs_triggers?: Prisma.gm_server_logs_triggersCreateNestedManyWithoutGm_serverInput
@@ -3198,6 +3450,7 @@ export type gm_serverUncheckedCreateWithoutGm_server_stat_sessionInput = {
   description?: string | null
   isPublic?: boolean
   gm_server_ban?: Prisma.gm_server_banUncheckedCreateNestedManyWithoutGm_serverInput
+  gm_server_custom_value?: Prisma.gm_server_custom_valueUncheckedCreateNestedManyWithoutGm_serverInput
   gm_server_leaderboard_options?: Prisma.gm_server_leaderboard_optionsUncheckedCreateNestedManyWithoutGm_serverInput
   gm_server_logs_channel?: Prisma.gm_server_logs_channelUncheckedCreateNestedOneWithoutGm_serverInput
   gm_server_logs_triggers?: Prisma.gm_server_logs_triggersUncheckedCreateNestedManyWithoutGm_serverInput
@@ -3256,6 +3509,7 @@ export type gm_serverUpdateWithoutGm_server_stat_sessionInput = {
   isPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
   gm_guild?: Prisma.gm_guildUpdateOneRequiredWithoutGm_serverNestedInput
   gm_server_ban?: Prisma.gm_server_banUpdateManyWithoutGm_serverNestedInput
+  gm_server_custom_value?: Prisma.gm_server_custom_valueUpdateManyWithoutGm_serverNestedInput
   gm_server_leaderboard_options?: Prisma.gm_server_leaderboard_optionsUpdateManyWithoutGm_serverNestedInput
   gm_server_logs_channel?: Prisma.gm_server_logs_channelUpdateOneWithoutGm_serverNestedInput
   gm_server_logs_triggers?: Prisma.gm_server_logs_triggersUpdateManyWithoutGm_serverNestedInput
@@ -3298,6 +3552,7 @@ export type gm_serverUncheckedUpdateWithoutGm_server_stat_sessionInput = {
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
   gm_server_ban?: Prisma.gm_server_banUncheckedUpdateManyWithoutGm_serverNestedInput
+  gm_server_custom_value?: Prisma.gm_server_custom_valueUncheckedUpdateManyWithoutGm_serverNestedInput
   gm_server_leaderboard_options?: Prisma.gm_server_leaderboard_optionsUncheckedUpdateManyWithoutGm_serverNestedInput
   gm_server_logs_channel?: Prisma.gm_server_logs_channelUncheckedUpdateOneWithoutGm_serverNestedInput
   gm_server_logs_triggers?: Prisma.gm_server_logs_triggersUncheckedUpdateManyWithoutGm_serverNestedInput
@@ -3340,6 +3595,7 @@ export type gm_serverCreateWithoutGm_server_statusInput = {
   isPublic?: boolean
   gm_guild: Prisma.gm_guildCreateNestedOneWithoutGm_serverInput
   gm_server_ban?: Prisma.gm_server_banCreateNestedManyWithoutGm_serverInput
+  gm_server_custom_value?: Prisma.gm_server_custom_valueCreateNestedManyWithoutGm_serverInput
   gm_server_leaderboard_options?: Prisma.gm_server_leaderboard_optionsCreateNestedManyWithoutGm_serverInput
   gm_server_logs_channel?: Prisma.gm_server_logs_channelCreateNestedOneWithoutGm_serverInput
   gm_server_logs_triggers?: Prisma.gm_server_logs_triggersCreateNestedManyWithoutGm_serverInput
@@ -3382,6 +3638,7 @@ export type gm_serverUncheckedCreateWithoutGm_server_statusInput = {
   description?: string | null
   isPublic?: boolean
   gm_server_ban?: Prisma.gm_server_banUncheckedCreateNestedManyWithoutGm_serverInput
+  gm_server_custom_value?: Prisma.gm_server_custom_valueUncheckedCreateNestedManyWithoutGm_serverInput
   gm_server_leaderboard_options?: Prisma.gm_server_leaderboard_optionsUncheckedCreateNestedManyWithoutGm_serverInput
   gm_server_logs_channel?: Prisma.gm_server_logs_channelUncheckedCreateNestedOneWithoutGm_serverInput
   gm_server_logs_triggers?: Prisma.gm_server_logs_triggersUncheckedCreateNestedManyWithoutGm_serverInput
@@ -3440,6 +3697,7 @@ export type gm_serverUpdateWithoutGm_server_statusInput = {
   isPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
   gm_guild?: Prisma.gm_guildUpdateOneRequiredWithoutGm_serverNestedInput
   gm_server_ban?: Prisma.gm_server_banUpdateManyWithoutGm_serverNestedInput
+  gm_server_custom_value?: Prisma.gm_server_custom_valueUpdateManyWithoutGm_serverNestedInput
   gm_server_leaderboard_options?: Prisma.gm_server_leaderboard_optionsUpdateManyWithoutGm_serverNestedInput
   gm_server_logs_channel?: Prisma.gm_server_logs_channelUpdateOneWithoutGm_serverNestedInput
   gm_server_logs_triggers?: Prisma.gm_server_logs_triggersUpdateManyWithoutGm_serverNestedInput
@@ -3482,6 +3740,7 @@ export type gm_serverUncheckedUpdateWithoutGm_server_statusInput = {
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
   gm_server_ban?: Prisma.gm_server_banUncheckedUpdateManyWithoutGm_serverNestedInput
+  gm_server_custom_value?: Prisma.gm_server_custom_valueUncheckedUpdateManyWithoutGm_serverNestedInput
   gm_server_leaderboard_options?: Prisma.gm_server_leaderboard_optionsUncheckedUpdateManyWithoutGm_serverNestedInput
   gm_server_logs_channel?: Prisma.gm_server_logs_channelUncheckedUpdateOneWithoutGm_serverNestedInput
   gm_server_logs_triggers?: Prisma.gm_server_logs_triggersUncheckedUpdateManyWithoutGm_serverNestedInput
@@ -3524,6 +3783,7 @@ export type gm_serverCreateWithoutGm_server_status_historyInput = {
   isPublic?: boolean
   gm_guild: Prisma.gm_guildCreateNestedOneWithoutGm_serverInput
   gm_server_ban?: Prisma.gm_server_banCreateNestedManyWithoutGm_serverInput
+  gm_server_custom_value?: Prisma.gm_server_custom_valueCreateNestedManyWithoutGm_serverInput
   gm_server_leaderboard_options?: Prisma.gm_server_leaderboard_optionsCreateNestedManyWithoutGm_serverInput
   gm_server_logs_channel?: Prisma.gm_server_logs_channelCreateNestedOneWithoutGm_serverInput
   gm_server_logs_triggers?: Prisma.gm_server_logs_triggersCreateNestedManyWithoutGm_serverInput
@@ -3566,6 +3826,7 @@ export type gm_serverUncheckedCreateWithoutGm_server_status_historyInput = {
   description?: string | null
   isPublic?: boolean
   gm_server_ban?: Prisma.gm_server_banUncheckedCreateNestedManyWithoutGm_serverInput
+  gm_server_custom_value?: Prisma.gm_server_custom_valueUncheckedCreateNestedManyWithoutGm_serverInput
   gm_server_leaderboard_options?: Prisma.gm_server_leaderboard_optionsUncheckedCreateNestedManyWithoutGm_serverInput
   gm_server_logs_channel?: Prisma.gm_server_logs_channelUncheckedCreateNestedOneWithoutGm_serverInput
   gm_server_logs_triggers?: Prisma.gm_server_logs_triggersUncheckedCreateNestedManyWithoutGm_serverInput
@@ -3624,6 +3885,7 @@ export type gm_serverUpdateWithoutGm_server_status_historyInput = {
   isPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
   gm_guild?: Prisma.gm_guildUpdateOneRequiredWithoutGm_serverNestedInput
   gm_server_ban?: Prisma.gm_server_banUpdateManyWithoutGm_serverNestedInput
+  gm_server_custom_value?: Prisma.gm_server_custom_valueUpdateManyWithoutGm_serverNestedInput
   gm_server_leaderboard_options?: Prisma.gm_server_leaderboard_optionsUpdateManyWithoutGm_serverNestedInput
   gm_server_logs_channel?: Prisma.gm_server_logs_channelUpdateOneWithoutGm_serverNestedInput
   gm_server_logs_triggers?: Prisma.gm_server_logs_triggersUpdateManyWithoutGm_serverNestedInput
@@ -3666,6 +3928,7 @@ export type gm_serverUncheckedUpdateWithoutGm_server_status_historyInput = {
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
   gm_server_ban?: Prisma.gm_server_banUncheckedUpdateManyWithoutGm_serverNestedInput
+  gm_server_custom_value?: Prisma.gm_server_custom_valueUncheckedUpdateManyWithoutGm_serverNestedInput
   gm_server_leaderboard_options?: Prisma.gm_server_leaderboard_optionsUncheckedUpdateManyWithoutGm_serverNestedInput
   gm_server_logs_channel?: Prisma.gm_server_logs_channelUncheckedUpdateOneWithoutGm_serverNestedInput
   gm_server_logs_triggers?: Prisma.gm_server_logs_triggersUncheckedUpdateManyWithoutGm_serverNestedInput
@@ -3708,6 +3971,7 @@ export type gm_serverCreateWithoutGm_server_sync_chat_filterInput = {
   isPublic?: boolean
   gm_guild: Prisma.gm_guildCreateNestedOneWithoutGm_serverInput
   gm_server_ban?: Prisma.gm_server_banCreateNestedManyWithoutGm_serverInput
+  gm_server_custom_value?: Prisma.gm_server_custom_valueCreateNestedManyWithoutGm_serverInput
   gm_server_leaderboard_options?: Prisma.gm_server_leaderboard_optionsCreateNestedManyWithoutGm_serverInput
   gm_server_logs_channel?: Prisma.gm_server_logs_channelCreateNestedOneWithoutGm_serverInput
   gm_server_logs_triggers?: Prisma.gm_server_logs_triggersCreateNestedManyWithoutGm_serverInput
@@ -3750,6 +4014,7 @@ export type gm_serverUncheckedCreateWithoutGm_server_sync_chat_filterInput = {
   description?: string | null
   isPublic?: boolean
   gm_server_ban?: Prisma.gm_server_banUncheckedCreateNestedManyWithoutGm_serverInput
+  gm_server_custom_value?: Prisma.gm_server_custom_valueUncheckedCreateNestedManyWithoutGm_serverInput
   gm_server_leaderboard_options?: Prisma.gm_server_leaderboard_optionsUncheckedCreateNestedManyWithoutGm_serverInput
   gm_server_logs_channel?: Prisma.gm_server_logs_channelUncheckedCreateNestedOneWithoutGm_serverInput
   gm_server_logs_triggers?: Prisma.gm_server_logs_triggersUncheckedCreateNestedManyWithoutGm_serverInput
@@ -3808,6 +4073,7 @@ export type gm_serverUpdateWithoutGm_server_sync_chat_filterInput = {
   isPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
   gm_guild?: Prisma.gm_guildUpdateOneRequiredWithoutGm_serverNestedInput
   gm_server_ban?: Prisma.gm_server_banUpdateManyWithoutGm_serverNestedInput
+  gm_server_custom_value?: Prisma.gm_server_custom_valueUpdateManyWithoutGm_serverNestedInput
   gm_server_leaderboard_options?: Prisma.gm_server_leaderboard_optionsUpdateManyWithoutGm_serverNestedInput
   gm_server_logs_channel?: Prisma.gm_server_logs_channelUpdateOneWithoutGm_serverNestedInput
   gm_server_logs_triggers?: Prisma.gm_server_logs_triggersUpdateManyWithoutGm_serverNestedInput
@@ -3850,6 +4116,7 @@ export type gm_serverUncheckedUpdateWithoutGm_server_sync_chat_filterInput = {
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
   gm_server_ban?: Prisma.gm_server_banUncheckedUpdateManyWithoutGm_serverNestedInput
+  gm_server_custom_value?: Prisma.gm_server_custom_valueUncheckedUpdateManyWithoutGm_serverNestedInput
   gm_server_leaderboard_options?: Prisma.gm_server_leaderboard_optionsUncheckedUpdateManyWithoutGm_serverNestedInput
   gm_server_logs_channel?: Prisma.gm_server_logs_channelUncheckedUpdateOneWithoutGm_serverNestedInput
   gm_server_logs_triggers?: Prisma.gm_server_logs_triggersUncheckedUpdateManyWithoutGm_serverNestedInput
@@ -3892,6 +4159,7 @@ export type gm_serverCreateWithoutGm_server_sync_rolesInput = {
   isPublic?: boolean
   gm_guild: Prisma.gm_guildCreateNestedOneWithoutGm_serverInput
   gm_server_ban?: Prisma.gm_server_banCreateNestedManyWithoutGm_serverInput
+  gm_server_custom_value?: Prisma.gm_server_custom_valueCreateNestedManyWithoutGm_serverInput
   gm_server_leaderboard_options?: Prisma.gm_server_leaderboard_optionsCreateNestedManyWithoutGm_serverInput
   gm_server_logs_channel?: Prisma.gm_server_logs_channelCreateNestedOneWithoutGm_serverInput
   gm_server_logs_triggers?: Prisma.gm_server_logs_triggersCreateNestedManyWithoutGm_serverInput
@@ -3934,6 +4202,7 @@ export type gm_serverUncheckedCreateWithoutGm_server_sync_rolesInput = {
   description?: string | null
   isPublic?: boolean
   gm_server_ban?: Prisma.gm_server_banUncheckedCreateNestedManyWithoutGm_serverInput
+  gm_server_custom_value?: Prisma.gm_server_custom_valueUncheckedCreateNestedManyWithoutGm_serverInput
   gm_server_leaderboard_options?: Prisma.gm_server_leaderboard_optionsUncheckedCreateNestedManyWithoutGm_serverInput
   gm_server_logs_channel?: Prisma.gm_server_logs_channelUncheckedCreateNestedOneWithoutGm_serverInput
   gm_server_logs_triggers?: Prisma.gm_server_logs_triggersUncheckedCreateNestedManyWithoutGm_serverInput
@@ -3992,6 +4261,7 @@ export type gm_serverUpdateWithoutGm_server_sync_rolesInput = {
   isPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
   gm_guild?: Prisma.gm_guildUpdateOneRequiredWithoutGm_serverNestedInput
   gm_server_ban?: Prisma.gm_server_banUpdateManyWithoutGm_serverNestedInput
+  gm_server_custom_value?: Prisma.gm_server_custom_valueUpdateManyWithoutGm_serverNestedInput
   gm_server_leaderboard_options?: Prisma.gm_server_leaderboard_optionsUpdateManyWithoutGm_serverNestedInput
   gm_server_logs_channel?: Prisma.gm_server_logs_channelUpdateOneWithoutGm_serverNestedInput
   gm_server_logs_triggers?: Prisma.gm_server_logs_triggersUpdateManyWithoutGm_serverNestedInput
@@ -4034,6 +4304,7 @@ export type gm_serverUncheckedUpdateWithoutGm_server_sync_rolesInput = {
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
   gm_server_ban?: Prisma.gm_server_banUncheckedUpdateManyWithoutGm_serverNestedInput
+  gm_server_custom_value?: Prisma.gm_server_custom_valueUncheckedUpdateManyWithoutGm_serverNestedInput
   gm_server_leaderboard_options?: Prisma.gm_server_leaderboard_optionsUncheckedUpdateManyWithoutGm_serverNestedInput
   gm_server_logs_channel?: Prisma.gm_server_logs_channelUncheckedUpdateOneWithoutGm_serverNestedInput
   gm_server_logs_triggers?: Prisma.gm_server_logs_triggersUncheckedUpdateManyWithoutGm_serverNestedInput
@@ -4076,6 +4347,7 @@ export type gm_serverCreateWithoutGm_server_sync_team_rolesInput = {
   isPublic?: boolean
   gm_guild: Prisma.gm_guildCreateNestedOneWithoutGm_serverInput
   gm_server_ban?: Prisma.gm_server_banCreateNestedManyWithoutGm_serverInput
+  gm_server_custom_value?: Prisma.gm_server_custom_valueCreateNestedManyWithoutGm_serverInput
   gm_server_leaderboard_options?: Prisma.gm_server_leaderboard_optionsCreateNestedManyWithoutGm_serverInput
   gm_server_logs_channel?: Prisma.gm_server_logs_channelCreateNestedOneWithoutGm_serverInput
   gm_server_logs_triggers?: Prisma.gm_server_logs_triggersCreateNestedManyWithoutGm_serverInput
@@ -4118,6 +4390,7 @@ export type gm_serverUncheckedCreateWithoutGm_server_sync_team_rolesInput = {
   description?: string | null
   isPublic?: boolean
   gm_server_ban?: Prisma.gm_server_banUncheckedCreateNestedManyWithoutGm_serverInput
+  gm_server_custom_value?: Prisma.gm_server_custom_valueUncheckedCreateNestedManyWithoutGm_serverInput
   gm_server_leaderboard_options?: Prisma.gm_server_leaderboard_optionsUncheckedCreateNestedManyWithoutGm_serverInput
   gm_server_logs_channel?: Prisma.gm_server_logs_channelUncheckedCreateNestedOneWithoutGm_serverInput
   gm_server_logs_triggers?: Prisma.gm_server_logs_triggersUncheckedCreateNestedManyWithoutGm_serverInput
@@ -4176,6 +4449,7 @@ export type gm_serverUpdateWithoutGm_server_sync_team_rolesInput = {
   isPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
   gm_guild?: Prisma.gm_guildUpdateOneRequiredWithoutGm_serverNestedInput
   gm_server_ban?: Prisma.gm_server_banUpdateManyWithoutGm_serverNestedInput
+  gm_server_custom_value?: Prisma.gm_server_custom_valueUpdateManyWithoutGm_serverNestedInput
   gm_server_leaderboard_options?: Prisma.gm_server_leaderboard_optionsUpdateManyWithoutGm_serverNestedInput
   gm_server_logs_channel?: Prisma.gm_server_logs_channelUpdateOneWithoutGm_serverNestedInput
   gm_server_logs_triggers?: Prisma.gm_server_logs_triggersUpdateManyWithoutGm_serverNestedInput
@@ -4218,6 +4492,7 @@ export type gm_serverUncheckedUpdateWithoutGm_server_sync_team_rolesInput = {
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
   gm_server_ban?: Prisma.gm_server_banUncheckedUpdateManyWithoutGm_serverNestedInput
+  gm_server_custom_value?: Prisma.gm_server_custom_valueUncheckedUpdateManyWithoutGm_serverNestedInput
   gm_server_leaderboard_options?: Prisma.gm_server_leaderboard_optionsUncheckedUpdateManyWithoutGm_serverNestedInput
   gm_server_logs_channel?: Prisma.gm_server_logs_channelUncheckedUpdateOneWithoutGm_serverNestedInput
   gm_server_logs_triggers?: Prisma.gm_server_logs_triggersUncheckedUpdateManyWithoutGm_serverNestedInput
@@ -4260,6 +4535,7 @@ export type gm_serverCreateWithoutGm_server_voteInput = {
   isPublic?: boolean
   gm_guild: Prisma.gm_guildCreateNestedOneWithoutGm_serverInput
   gm_server_ban?: Prisma.gm_server_banCreateNestedManyWithoutGm_serverInput
+  gm_server_custom_value?: Prisma.gm_server_custom_valueCreateNestedManyWithoutGm_serverInput
   gm_server_leaderboard_options?: Prisma.gm_server_leaderboard_optionsCreateNestedManyWithoutGm_serverInput
   gm_server_logs_channel?: Prisma.gm_server_logs_channelCreateNestedOneWithoutGm_serverInput
   gm_server_logs_triggers?: Prisma.gm_server_logs_triggersCreateNestedManyWithoutGm_serverInput
@@ -4302,6 +4578,7 @@ export type gm_serverUncheckedCreateWithoutGm_server_voteInput = {
   description?: string | null
   isPublic?: boolean
   gm_server_ban?: Prisma.gm_server_banUncheckedCreateNestedManyWithoutGm_serverInput
+  gm_server_custom_value?: Prisma.gm_server_custom_valueUncheckedCreateNestedManyWithoutGm_serverInput
   gm_server_leaderboard_options?: Prisma.gm_server_leaderboard_optionsUncheckedCreateNestedManyWithoutGm_serverInput
   gm_server_logs_channel?: Prisma.gm_server_logs_channelUncheckedCreateNestedOneWithoutGm_serverInput
   gm_server_logs_triggers?: Prisma.gm_server_logs_triggersUncheckedCreateNestedManyWithoutGm_serverInput
@@ -4360,6 +4637,7 @@ export type gm_serverUpdateWithoutGm_server_voteInput = {
   isPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
   gm_guild?: Prisma.gm_guildUpdateOneRequiredWithoutGm_serverNestedInput
   gm_server_ban?: Prisma.gm_server_banUpdateManyWithoutGm_serverNestedInput
+  gm_server_custom_value?: Prisma.gm_server_custom_valueUpdateManyWithoutGm_serverNestedInput
   gm_server_leaderboard_options?: Prisma.gm_server_leaderboard_optionsUpdateManyWithoutGm_serverNestedInput
   gm_server_logs_channel?: Prisma.gm_server_logs_channelUpdateOneWithoutGm_serverNestedInput
   gm_server_logs_triggers?: Prisma.gm_server_logs_triggersUpdateManyWithoutGm_serverNestedInput
@@ -4402,6 +4680,7 @@ export type gm_serverUncheckedUpdateWithoutGm_server_voteInput = {
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
   gm_server_ban?: Prisma.gm_server_banUncheckedUpdateManyWithoutGm_serverNestedInput
+  gm_server_custom_value?: Prisma.gm_server_custom_valueUncheckedUpdateManyWithoutGm_serverNestedInput
   gm_server_leaderboard_options?: Prisma.gm_server_leaderboard_optionsUncheckedUpdateManyWithoutGm_serverNestedInput
   gm_server_logs_channel?: Prisma.gm_server_logs_channelUncheckedUpdateOneWithoutGm_serverNestedInput
   gm_server_logs_triggers?: Prisma.gm_server_logs_triggersUncheckedUpdateManyWithoutGm_serverNestedInput
@@ -4444,6 +4723,7 @@ export type gm_serverCreateWithoutGm_server_vote_channelsInput = {
   isPublic?: boolean
   gm_guild: Prisma.gm_guildCreateNestedOneWithoutGm_serverInput
   gm_server_ban?: Prisma.gm_server_banCreateNestedManyWithoutGm_serverInput
+  gm_server_custom_value?: Prisma.gm_server_custom_valueCreateNestedManyWithoutGm_serverInput
   gm_server_leaderboard_options?: Prisma.gm_server_leaderboard_optionsCreateNestedManyWithoutGm_serverInput
   gm_server_logs_channel?: Prisma.gm_server_logs_channelCreateNestedOneWithoutGm_serverInput
   gm_server_logs_triggers?: Prisma.gm_server_logs_triggersCreateNestedManyWithoutGm_serverInput
@@ -4486,6 +4766,7 @@ export type gm_serverUncheckedCreateWithoutGm_server_vote_channelsInput = {
   description?: string | null
   isPublic?: boolean
   gm_server_ban?: Prisma.gm_server_banUncheckedCreateNestedManyWithoutGm_serverInput
+  gm_server_custom_value?: Prisma.gm_server_custom_valueUncheckedCreateNestedManyWithoutGm_serverInput
   gm_server_leaderboard_options?: Prisma.gm_server_leaderboard_optionsUncheckedCreateNestedManyWithoutGm_serverInput
   gm_server_logs_channel?: Prisma.gm_server_logs_channelUncheckedCreateNestedOneWithoutGm_serverInput
   gm_server_logs_triggers?: Prisma.gm_server_logs_triggersUncheckedCreateNestedManyWithoutGm_serverInput
@@ -4544,6 +4825,7 @@ export type gm_serverUpdateWithoutGm_server_vote_channelsInput = {
   isPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
   gm_guild?: Prisma.gm_guildUpdateOneRequiredWithoutGm_serverNestedInput
   gm_server_ban?: Prisma.gm_server_banUpdateManyWithoutGm_serverNestedInput
+  gm_server_custom_value?: Prisma.gm_server_custom_valueUpdateManyWithoutGm_serverNestedInput
   gm_server_leaderboard_options?: Prisma.gm_server_leaderboard_optionsUpdateManyWithoutGm_serverNestedInput
   gm_server_logs_channel?: Prisma.gm_server_logs_channelUpdateOneWithoutGm_serverNestedInput
   gm_server_logs_triggers?: Prisma.gm_server_logs_triggersUpdateManyWithoutGm_serverNestedInput
@@ -4586,6 +4868,7 @@ export type gm_serverUncheckedUpdateWithoutGm_server_vote_channelsInput = {
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
   gm_server_ban?: Prisma.gm_server_banUncheckedUpdateManyWithoutGm_serverNestedInput
+  gm_server_custom_value?: Prisma.gm_server_custom_valueUncheckedUpdateManyWithoutGm_serverNestedInput
   gm_server_leaderboard_options?: Prisma.gm_server_leaderboard_optionsUncheckedUpdateManyWithoutGm_serverNestedInput
   gm_server_logs_channel?: Prisma.gm_server_logs_channelUncheckedUpdateOneWithoutGm_serverNestedInput
   gm_server_logs_triggers?: Prisma.gm_server_logs_triggersUncheckedUpdateManyWithoutGm_serverNestedInput
@@ -4628,6 +4911,7 @@ export type gm_serverCreateWithoutGm_server_warnInput = {
   isPublic?: boolean
   gm_guild: Prisma.gm_guildCreateNestedOneWithoutGm_serverInput
   gm_server_ban?: Prisma.gm_server_banCreateNestedManyWithoutGm_serverInput
+  gm_server_custom_value?: Prisma.gm_server_custom_valueCreateNestedManyWithoutGm_serverInput
   gm_server_leaderboard_options?: Prisma.gm_server_leaderboard_optionsCreateNestedManyWithoutGm_serverInput
   gm_server_logs_channel?: Prisma.gm_server_logs_channelCreateNestedOneWithoutGm_serverInput
   gm_server_logs_triggers?: Prisma.gm_server_logs_triggersCreateNestedManyWithoutGm_serverInput
@@ -4670,6 +4954,7 @@ export type gm_serverUncheckedCreateWithoutGm_server_warnInput = {
   description?: string | null
   isPublic?: boolean
   gm_server_ban?: Prisma.gm_server_banUncheckedCreateNestedManyWithoutGm_serverInput
+  gm_server_custom_value?: Prisma.gm_server_custom_valueUncheckedCreateNestedManyWithoutGm_serverInput
   gm_server_leaderboard_options?: Prisma.gm_server_leaderboard_optionsUncheckedCreateNestedManyWithoutGm_serverInput
   gm_server_logs_channel?: Prisma.gm_server_logs_channelUncheckedCreateNestedOneWithoutGm_serverInput
   gm_server_logs_triggers?: Prisma.gm_server_logs_triggersUncheckedCreateNestedManyWithoutGm_serverInput
@@ -4728,6 +5013,7 @@ export type gm_serverUpdateWithoutGm_server_warnInput = {
   isPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
   gm_guild?: Prisma.gm_guildUpdateOneRequiredWithoutGm_serverNestedInput
   gm_server_ban?: Prisma.gm_server_banUpdateManyWithoutGm_serverNestedInput
+  gm_server_custom_value?: Prisma.gm_server_custom_valueUpdateManyWithoutGm_serverNestedInput
   gm_server_leaderboard_options?: Prisma.gm_server_leaderboard_optionsUpdateManyWithoutGm_serverNestedInput
   gm_server_logs_channel?: Prisma.gm_server_logs_channelUpdateOneWithoutGm_serverNestedInput
   gm_server_logs_triggers?: Prisma.gm_server_logs_triggersUpdateManyWithoutGm_serverNestedInput
@@ -4770,6 +5056,7 @@ export type gm_serverUncheckedUpdateWithoutGm_server_warnInput = {
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
   gm_server_ban?: Prisma.gm_server_banUncheckedUpdateManyWithoutGm_serverNestedInput
+  gm_server_custom_value?: Prisma.gm_server_custom_valueUncheckedUpdateManyWithoutGm_serverNestedInput
   gm_server_leaderboard_options?: Prisma.gm_server_leaderboard_optionsUncheckedUpdateManyWithoutGm_serverNestedInput
   gm_server_logs_channel?: Prisma.gm_server_logs_channelUncheckedUpdateOneWithoutGm_serverNestedInput
   gm_server_logs_triggers?: Prisma.gm_server_logs_triggersUncheckedUpdateManyWithoutGm_serverNestedInput
@@ -4811,6 +5098,7 @@ export type gm_serverCreateWithoutGm_server_banInput = {
   description?: string | null
   isPublic?: boolean
   gm_guild: Prisma.gm_guildCreateNestedOneWithoutGm_serverInput
+  gm_server_custom_value?: Prisma.gm_server_custom_valueCreateNestedManyWithoutGm_serverInput
   gm_server_leaderboard_options?: Prisma.gm_server_leaderboard_optionsCreateNestedManyWithoutGm_serverInput
   gm_server_logs_channel?: Prisma.gm_server_logs_channelCreateNestedOneWithoutGm_serverInput
   gm_server_logs_triggers?: Prisma.gm_server_logs_triggersCreateNestedManyWithoutGm_serverInput
@@ -4853,6 +5141,7 @@ export type gm_serverUncheckedCreateWithoutGm_server_banInput = {
   updatedAt?: Date | string
   description?: string | null
   isPublic?: boolean
+  gm_server_custom_value?: Prisma.gm_server_custom_valueUncheckedCreateNestedManyWithoutGm_serverInput
   gm_server_leaderboard_options?: Prisma.gm_server_leaderboard_optionsUncheckedCreateNestedManyWithoutGm_serverInput
   gm_server_logs_channel?: Prisma.gm_server_logs_channelUncheckedCreateNestedOneWithoutGm_serverInput
   gm_server_logs_triggers?: Prisma.gm_server_logs_triggersUncheckedCreateNestedManyWithoutGm_serverInput
@@ -4911,6 +5200,7 @@ export type gm_serverUpdateWithoutGm_server_banInput = {
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
   gm_guild?: Prisma.gm_guildUpdateOneRequiredWithoutGm_serverNestedInput
+  gm_server_custom_value?: Prisma.gm_server_custom_valueUpdateManyWithoutGm_serverNestedInput
   gm_server_leaderboard_options?: Prisma.gm_server_leaderboard_optionsUpdateManyWithoutGm_serverNestedInput
   gm_server_logs_channel?: Prisma.gm_server_logs_channelUpdateOneWithoutGm_serverNestedInput
   gm_server_logs_triggers?: Prisma.gm_server_logs_triggersUpdateManyWithoutGm_serverNestedInput
@@ -4953,6 +5243,7 @@ export type gm_serverUncheckedUpdateWithoutGm_server_banInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  gm_server_custom_value?: Prisma.gm_server_custom_valueUncheckedUpdateManyWithoutGm_serverNestedInput
   gm_server_leaderboard_options?: Prisma.gm_server_leaderboard_optionsUncheckedUpdateManyWithoutGm_serverNestedInput
   gm_server_logs_channel?: Prisma.gm_server_logs_channelUncheckedUpdateOneWithoutGm_serverNestedInput
   gm_server_logs_triggers?: Prisma.gm_server_logs_triggersUncheckedUpdateManyWithoutGm_serverNestedInput
@@ -4996,6 +5287,7 @@ export type gm_serverCreateWithoutGm_server_warn_optionsInput = {
   isPublic?: boolean
   gm_guild: Prisma.gm_guildCreateNestedOneWithoutGm_serverInput
   gm_server_ban?: Prisma.gm_server_banCreateNestedManyWithoutGm_serverInput
+  gm_server_custom_value?: Prisma.gm_server_custom_valueCreateNestedManyWithoutGm_serverInput
   gm_server_leaderboard_options?: Prisma.gm_server_leaderboard_optionsCreateNestedManyWithoutGm_serverInput
   gm_server_logs_channel?: Prisma.gm_server_logs_channelCreateNestedOneWithoutGm_serverInput
   gm_server_logs_triggers?: Prisma.gm_server_logs_triggersCreateNestedManyWithoutGm_serverInput
@@ -5038,6 +5330,7 @@ export type gm_serverUncheckedCreateWithoutGm_server_warn_optionsInput = {
   description?: string | null
   isPublic?: boolean
   gm_server_ban?: Prisma.gm_server_banUncheckedCreateNestedManyWithoutGm_serverInput
+  gm_server_custom_value?: Prisma.gm_server_custom_valueUncheckedCreateNestedManyWithoutGm_serverInput
   gm_server_leaderboard_options?: Prisma.gm_server_leaderboard_optionsUncheckedCreateNestedManyWithoutGm_serverInput
   gm_server_logs_channel?: Prisma.gm_server_logs_channelUncheckedCreateNestedOneWithoutGm_serverInput
   gm_server_logs_triggers?: Prisma.gm_server_logs_triggersUncheckedCreateNestedManyWithoutGm_serverInput
@@ -5096,6 +5389,7 @@ export type gm_serverUpdateWithoutGm_server_warn_optionsInput = {
   isPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
   gm_guild?: Prisma.gm_guildUpdateOneRequiredWithoutGm_serverNestedInput
   gm_server_ban?: Prisma.gm_server_banUpdateManyWithoutGm_serverNestedInput
+  gm_server_custom_value?: Prisma.gm_server_custom_valueUpdateManyWithoutGm_serverNestedInput
   gm_server_leaderboard_options?: Prisma.gm_server_leaderboard_optionsUpdateManyWithoutGm_serverNestedInput
   gm_server_logs_channel?: Prisma.gm_server_logs_channelUpdateOneWithoutGm_serverNestedInput
   gm_server_logs_triggers?: Prisma.gm_server_logs_triggersUpdateManyWithoutGm_serverNestedInput
@@ -5138,6 +5432,7 @@ export type gm_serverUncheckedUpdateWithoutGm_server_warn_optionsInput = {
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
   gm_server_ban?: Prisma.gm_server_banUncheckedUpdateManyWithoutGm_serverNestedInput
+  gm_server_custom_value?: Prisma.gm_server_custom_valueUncheckedUpdateManyWithoutGm_serverNestedInput
   gm_server_leaderboard_options?: Prisma.gm_server_leaderboard_optionsUncheckedUpdateManyWithoutGm_serverNestedInput
   gm_server_logs_channel?: Prisma.gm_server_logs_channelUncheckedUpdateOneWithoutGm_serverNestedInput
   gm_server_logs_triggers?: Prisma.gm_server_logs_triggersUncheckedUpdateManyWithoutGm_serverNestedInput
@@ -5180,6 +5475,7 @@ export type gm_serverCreateWithoutGm_statusInput = {
   isPublic?: boolean
   gm_guild: Prisma.gm_guildCreateNestedOneWithoutGm_serverInput
   gm_server_ban?: Prisma.gm_server_banCreateNestedManyWithoutGm_serverInput
+  gm_server_custom_value?: Prisma.gm_server_custom_valueCreateNestedManyWithoutGm_serverInput
   gm_server_leaderboard_options?: Prisma.gm_server_leaderboard_optionsCreateNestedManyWithoutGm_serverInput
   gm_server_logs_channel?: Prisma.gm_server_logs_channelCreateNestedOneWithoutGm_serverInput
   gm_server_logs_triggers?: Prisma.gm_server_logs_triggersCreateNestedManyWithoutGm_serverInput
@@ -5222,6 +5518,7 @@ export type gm_serverUncheckedCreateWithoutGm_statusInput = {
   description?: string | null
   isPublic?: boolean
   gm_server_ban?: Prisma.gm_server_banUncheckedCreateNestedManyWithoutGm_serverInput
+  gm_server_custom_value?: Prisma.gm_server_custom_valueUncheckedCreateNestedManyWithoutGm_serverInput
   gm_server_leaderboard_options?: Prisma.gm_server_leaderboard_optionsUncheckedCreateNestedManyWithoutGm_serverInput
   gm_server_logs_channel?: Prisma.gm_server_logs_channelUncheckedCreateNestedOneWithoutGm_serverInput
   gm_server_logs_triggers?: Prisma.gm_server_logs_triggersUncheckedCreateNestedManyWithoutGm_serverInput
@@ -5280,6 +5577,7 @@ export type gm_serverUpdateWithoutGm_statusInput = {
   isPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
   gm_guild?: Prisma.gm_guildUpdateOneRequiredWithoutGm_serverNestedInput
   gm_server_ban?: Prisma.gm_server_banUpdateManyWithoutGm_serverNestedInput
+  gm_server_custom_value?: Prisma.gm_server_custom_valueUpdateManyWithoutGm_serverNestedInput
   gm_server_leaderboard_options?: Prisma.gm_server_leaderboard_optionsUpdateManyWithoutGm_serverNestedInput
   gm_server_logs_channel?: Prisma.gm_server_logs_channelUpdateOneWithoutGm_serverNestedInput
   gm_server_logs_triggers?: Prisma.gm_server_logs_triggersUpdateManyWithoutGm_serverNestedInput
@@ -5322,6 +5620,7 @@ export type gm_serverUncheckedUpdateWithoutGm_statusInput = {
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
   gm_server_ban?: Prisma.gm_server_banUncheckedUpdateManyWithoutGm_serverNestedInput
+  gm_server_custom_value?: Prisma.gm_server_custom_valueUncheckedUpdateManyWithoutGm_serverNestedInput
   gm_server_leaderboard_options?: Prisma.gm_server_leaderboard_optionsUncheckedUpdateManyWithoutGm_serverNestedInput
   gm_server_logs_channel?: Prisma.gm_server_logs_channelUncheckedUpdateOneWithoutGm_serverNestedInput
   gm_server_logs_triggers?: Prisma.gm_server_logs_triggersUncheckedUpdateManyWithoutGm_serverNestedInput
@@ -5364,6 +5663,7 @@ export type gm_serverCreateWithoutGm_server_logs_triggersInput = {
   isPublic?: boolean
   gm_guild: Prisma.gm_guildCreateNestedOneWithoutGm_serverInput
   gm_server_ban?: Prisma.gm_server_banCreateNestedManyWithoutGm_serverInput
+  gm_server_custom_value?: Prisma.gm_server_custom_valueCreateNestedManyWithoutGm_serverInput
   gm_server_leaderboard_options?: Prisma.gm_server_leaderboard_optionsCreateNestedManyWithoutGm_serverInput
   gm_server_logs_channel?: Prisma.gm_server_logs_channelCreateNestedOneWithoutGm_serverInput
   gm_server_pseudo?: Prisma.gm_server_pseudoCreateNestedManyWithoutGm_serverInput
@@ -5406,6 +5706,7 @@ export type gm_serverUncheckedCreateWithoutGm_server_logs_triggersInput = {
   description?: string | null
   isPublic?: boolean
   gm_server_ban?: Prisma.gm_server_banUncheckedCreateNestedManyWithoutGm_serverInput
+  gm_server_custom_value?: Prisma.gm_server_custom_valueUncheckedCreateNestedManyWithoutGm_serverInput
   gm_server_leaderboard_options?: Prisma.gm_server_leaderboard_optionsUncheckedCreateNestedManyWithoutGm_serverInput
   gm_server_logs_channel?: Prisma.gm_server_logs_channelUncheckedCreateNestedOneWithoutGm_serverInput
   gm_server_pseudo?: Prisma.gm_server_pseudoUncheckedCreateNestedManyWithoutGm_serverInput
@@ -5464,6 +5765,7 @@ export type gm_serverUpdateWithoutGm_server_logs_triggersInput = {
   isPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
   gm_guild?: Prisma.gm_guildUpdateOneRequiredWithoutGm_serverNestedInput
   gm_server_ban?: Prisma.gm_server_banUpdateManyWithoutGm_serverNestedInput
+  gm_server_custom_value?: Prisma.gm_server_custom_valueUpdateManyWithoutGm_serverNestedInput
   gm_server_leaderboard_options?: Prisma.gm_server_leaderboard_optionsUpdateManyWithoutGm_serverNestedInput
   gm_server_logs_channel?: Prisma.gm_server_logs_channelUpdateOneWithoutGm_serverNestedInput
   gm_server_pseudo?: Prisma.gm_server_pseudoUpdateManyWithoutGm_serverNestedInput
@@ -5506,6 +5808,7 @@ export type gm_serverUncheckedUpdateWithoutGm_server_logs_triggersInput = {
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
   gm_server_ban?: Prisma.gm_server_banUncheckedUpdateManyWithoutGm_serverNestedInput
+  gm_server_custom_value?: Prisma.gm_server_custom_valueUncheckedUpdateManyWithoutGm_serverNestedInput
   gm_server_leaderboard_options?: Prisma.gm_server_leaderboard_optionsUncheckedUpdateManyWithoutGm_serverNestedInput
   gm_server_logs_channel?: Prisma.gm_server_logs_channelUncheckedUpdateOneWithoutGm_serverNestedInput
   gm_server_pseudo?: Prisma.gm_server_pseudoUncheckedUpdateManyWithoutGm_serverNestedInput
@@ -5548,6 +5851,7 @@ export type gm_serverCreateWithoutGm_server_status_channelInput = {
   isPublic?: boolean
   gm_guild: Prisma.gm_guildCreateNestedOneWithoutGm_serverInput
   gm_server_ban?: Prisma.gm_server_banCreateNestedManyWithoutGm_serverInput
+  gm_server_custom_value?: Prisma.gm_server_custom_valueCreateNestedManyWithoutGm_serverInput
   gm_server_leaderboard_options?: Prisma.gm_server_leaderboard_optionsCreateNestedManyWithoutGm_serverInput
   gm_server_logs_channel?: Prisma.gm_server_logs_channelCreateNestedOneWithoutGm_serverInput
   gm_server_logs_triggers?: Prisma.gm_server_logs_triggersCreateNestedManyWithoutGm_serverInput
@@ -5590,6 +5894,7 @@ export type gm_serverUncheckedCreateWithoutGm_server_status_channelInput = {
   description?: string | null
   isPublic?: boolean
   gm_server_ban?: Prisma.gm_server_banUncheckedCreateNestedManyWithoutGm_serverInput
+  gm_server_custom_value?: Prisma.gm_server_custom_valueUncheckedCreateNestedManyWithoutGm_serverInput
   gm_server_leaderboard_options?: Prisma.gm_server_leaderboard_optionsUncheckedCreateNestedManyWithoutGm_serverInput
   gm_server_logs_channel?: Prisma.gm_server_logs_channelUncheckedCreateNestedOneWithoutGm_serverInput
   gm_server_logs_triggers?: Prisma.gm_server_logs_triggersUncheckedCreateNestedManyWithoutGm_serverInput
@@ -5648,6 +5953,7 @@ export type gm_serverUpdateWithoutGm_server_status_channelInput = {
   isPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
   gm_guild?: Prisma.gm_guildUpdateOneRequiredWithoutGm_serverNestedInput
   gm_server_ban?: Prisma.gm_server_banUpdateManyWithoutGm_serverNestedInput
+  gm_server_custom_value?: Prisma.gm_server_custom_valueUpdateManyWithoutGm_serverNestedInput
   gm_server_leaderboard_options?: Prisma.gm_server_leaderboard_optionsUpdateManyWithoutGm_serverNestedInput
   gm_server_logs_channel?: Prisma.gm_server_logs_channelUpdateOneWithoutGm_serverNestedInput
   gm_server_logs_triggers?: Prisma.gm_server_logs_triggersUpdateManyWithoutGm_serverNestedInput
@@ -5690,6 +5996,7 @@ export type gm_serverUncheckedUpdateWithoutGm_server_status_channelInput = {
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
   gm_server_ban?: Prisma.gm_server_banUncheckedUpdateManyWithoutGm_serverNestedInput
+  gm_server_custom_value?: Prisma.gm_server_custom_valueUncheckedUpdateManyWithoutGm_serverNestedInput
   gm_server_leaderboard_options?: Prisma.gm_server_leaderboard_optionsUncheckedUpdateManyWithoutGm_serverNestedInput
   gm_server_logs_channel?: Prisma.gm_server_logs_channelUncheckedUpdateOneWithoutGm_serverNestedInput
   gm_server_logs_triggers?: Prisma.gm_server_logs_triggersUncheckedUpdateManyWithoutGm_serverNestedInput
@@ -5732,6 +6039,7 @@ export type gm_serverCreateWithoutGm_status_buttonInput = {
   isPublic?: boolean
   gm_guild: Prisma.gm_guildCreateNestedOneWithoutGm_serverInput
   gm_server_ban?: Prisma.gm_server_banCreateNestedManyWithoutGm_serverInput
+  gm_server_custom_value?: Prisma.gm_server_custom_valueCreateNestedManyWithoutGm_serverInput
   gm_server_leaderboard_options?: Prisma.gm_server_leaderboard_optionsCreateNestedManyWithoutGm_serverInput
   gm_server_logs_channel?: Prisma.gm_server_logs_channelCreateNestedOneWithoutGm_serverInput
   gm_server_logs_triggers?: Prisma.gm_server_logs_triggersCreateNestedManyWithoutGm_serverInput
@@ -5774,6 +6082,7 @@ export type gm_serverUncheckedCreateWithoutGm_status_buttonInput = {
   description?: string | null
   isPublic?: boolean
   gm_server_ban?: Prisma.gm_server_banUncheckedCreateNestedManyWithoutGm_serverInput
+  gm_server_custom_value?: Prisma.gm_server_custom_valueUncheckedCreateNestedManyWithoutGm_serverInput
   gm_server_leaderboard_options?: Prisma.gm_server_leaderboard_optionsUncheckedCreateNestedManyWithoutGm_serverInput
   gm_server_logs_channel?: Prisma.gm_server_logs_channelUncheckedCreateNestedOneWithoutGm_serverInput
   gm_server_logs_triggers?: Prisma.gm_server_logs_triggersUncheckedCreateNestedManyWithoutGm_serverInput
@@ -5832,6 +6141,7 @@ export type gm_serverUpdateWithoutGm_status_buttonInput = {
   isPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
   gm_guild?: Prisma.gm_guildUpdateOneRequiredWithoutGm_serverNestedInput
   gm_server_ban?: Prisma.gm_server_banUpdateManyWithoutGm_serverNestedInput
+  gm_server_custom_value?: Prisma.gm_server_custom_valueUpdateManyWithoutGm_serverNestedInput
   gm_server_leaderboard_options?: Prisma.gm_server_leaderboard_optionsUpdateManyWithoutGm_serverNestedInput
   gm_server_logs_channel?: Prisma.gm_server_logs_channelUpdateOneWithoutGm_serverNestedInput
   gm_server_logs_triggers?: Prisma.gm_server_logs_triggersUpdateManyWithoutGm_serverNestedInput
@@ -5874,6 +6184,7 @@ export type gm_serverUncheckedUpdateWithoutGm_status_buttonInput = {
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
   gm_server_ban?: Prisma.gm_server_banUncheckedUpdateManyWithoutGm_serverNestedInput
+  gm_server_custom_value?: Prisma.gm_server_custom_valueUncheckedUpdateManyWithoutGm_serverNestedInput
   gm_server_leaderboard_options?: Prisma.gm_server_leaderboard_optionsUncheckedUpdateManyWithoutGm_serverNestedInput
   gm_server_logs_channel?: Prisma.gm_server_logs_channelUncheckedUpdateOneWithoutGm_serverNestedInput
   gm_server_logs_triggers?: Prisma.gm_server_logs_triggersUncheckedUpdateManyWithoutGm_serverNestedInput
@@ -5916,6 +6227,7 @@ export type gm_serverCreateWithoutGm_sync_chatInput = {
   isPublic?: boolean
   gm_guild: Prisma.gm_guildCreateNestedOneWithoutGm_serverInput
   gm_server_ban?: Prisma.gm_server_banCreateNestedManyWithoutGm_serverInput
+  gm_server_custom_value?: Prisma.gm_server_custom_valueCreateNestedManyWithoutGm_serverInput
   gm_server_leaderboard_options?: Prisma.gm_server_leaderboard_optionsCreateNestedManyWithoutGm_serverInput
   gm_server_logs_channel?: Prisma.gm_server_logs_channelCreateNestedOneWithoutGm_serverInput
   gm_server_logs_triggers?: Prisma.gm_server_logs_triggersCreateNestedManyWithoutGm_serverInput
@@ -5958,6 +6270,7 @@ export type gm_serverUncheckedCreateWithoutGm_sync_chatInput = {
   description?: string | null
   isPublic?: boolean
   gm_server_ban?: Prisma.gm_server_banUncheckedCreateNestedManyWithoutGm_serverInput
+  gm_server_custom_value?: Prisma.gm_server_custom_valueUncheckedCreateNestedManyWithoutGm_serverInput
   gm_server_leaderboard_options?: Prisma.gm_server_leaderboard_optionsUncheckedCreateNestedManyWithoutGm_serverInput
   gm_server_logs_channel?: Prisma.gm_server_logs_channelUncheckedCreateNestedOneWithoutGm_serverInput
   gm_server_logs_triggers?: Prisma.gm_server_logs_triggersUncheckedCreateNestedManyWithoutGm_serverInput
@@ -6016,6 +6329,7 @@ export type gm_serverUpdateWithoutGm_sync_chatInput = {
   isPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
   gm_guild?: Prisma.gm_guildUpdateOneRequiredWithoutGm_serverNestedInput
   gm_server_ban?: Prisma.gm_server_banUpdateManyWithoutGm_serverNestedInput
+  gm_server_custom_value?: Prisma.gm_server_custom_valueUpdateManyWithoutGm_serverNestedInput
   gm_server_leaderboard_options?: Prisma.gm_server_leaderboard_optionsUpdateManyWithoutGm_serverNestedInput
   gm_server_logs_channel?: Prisma.gm_server_logs_channelUpdateOneWithoutGm_serverNestedInput
   gm_server_logs_triggers?: Prisma.gm_server_logs_triggersUpdateManyWithoutGm_serverNestedInput
@@ -6058,6 +6372,7 @@ export type gm_serverUncheckedUpdateWithoutGm_sync_chatInput = {
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
   gm_server_ban?: Prisma.gm_server_banUncheckedUpdateManyWithoutGm_serverNestedInput
+  gm_server_custom_value?: Prisma.gm_server_custom_valueUncheckedUpdateManyWithoutGm_serverNestedInput
   gm_server_leaderboard_options?: Prisma.gm_server_leaderboard_optionsUncheckedUpdateManyWithoutGm_serverNestedInput
   gm_server_logs_channel?: Prisma.gm_server_logs_channelUncheckedUpdateOneWithoutGm_serverNestedInput
   gm_server_logs_triggers?: Prisma.gm_server_logs_triggersUncheckedUpdateManyWithoutGm_serverNestedInput
@@ -6115,6 +6430,7 @@ export type gm_serverUpdateWithoutGm_guildInput = {
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
   gm_server_ban?: Prisma.gm_server_banUpdateManyWithoutGm_serverNestedInput
+  gm_server_custom_value?: Prisma.gm_server_custom_valueUpdateManyWithoutGm_serverNestedInput
   gm_server_leaderboard_options?: Prisma.gm_server_leaderboard_optionsUpdateManyWithoutGm_serverNestedInput
   gm_server_logs_channel?: Prisma.gm_server_logs_channelUpdateOneWithoutGm_serverNestedInput
   gm_server_logs_triggers?: Prisma.gm_server_logs_triggersUpdateManyWithoutGm_serverNestedInput
@@ -6157,6 +6473,7 @@ export type gm_serverUncheckedUpdateWithoutGm_guildInput = {
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
   gm_server_ban?: Prisma.gm_server_banUncheckedUpdateManyWithoutGm_serverNestedInput
+  gm_server_custom_value?: Prisma.gm_server_custom_valueUncheckedUpdateManyWithoutGm_serverNestedInput
   gm_server_leaderboard_options?: Prisma.gm_server_leaderboard_optionsUncheckedUpdateManyWithoutGm_serverNestedInput
   gm_server_logs_channel?: Prisma.gm_server_logs_channelUncheckedUpdateOneWithoutGm_serverNestedInput
   gm_server_logs_triggers?: Prisma.gm_server_logs_triggersUncheckedUpdateManyWithoutGm_serverNestedInput
@@ -6207,6 +6524,7 @@ export type gm_serverUncheckedUpdateManyWithoutGm_guildInput = {
 
 export type Gm_serverCountOutputType = {
   gm_server_ban: number
+  gm_server_custom_value: number
   gm_server_leaderboard_options: number
   gm_server_logs_triggers: number
   gm_server_pseudo: number
@@ -6232,6 +6550,7 @@ export type Gm_serverCountOutputType = {
 
 export type Gm_serverCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   gm_server_ban?: boolean | Gm_serverCountOutputTypeCountGm_server_banArgs
+  gm_server_custom_value?: boolean | Gm_serverCountOutputTypeCountGm_server_custom_valueArgs
   gm_server_leaderboard_options?: boolean | Gm_serverCountOutputTypeCountGm_server_leaderboard_optionsArgs
   gm_server_logs_triggers?: boolean | Gm_serverCountOutputTypeCountGm_server_logs_triggersArgs
   gm_server_pseudo?: boolean | Gm_serverCountOutputTypeCountGm_server_pseudoArgs
@@ -6270,6 +6589,13 @@ export type Gm_serverCountOutputTypeDefaultArgs<ExtArgs extends runtime.Types.Ex
  */
 export type Gm_serverCountOutputTypeCountGm_server_banArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   where?: Prisma.gm_server_banWhereInput
+}
+
+/**
+ * Gm_serverCountOutputType without action
+ */
+export type Gm_serverCountOutputTypeCountGm_server_custom_valueArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.gm_server_custom_valueWhereInput
 }
 
 /**
@@ -6437,6 +6763,7 @@ export type gm_serverSelect<ExtArgs extends runtime.Types.Extensions.InternalArg
   isPublic?: boolean
   gm_guild?: boolean | Prisma.gm_guildDefaultArgs<ExtArgs>
   gm_server_ban?: boolean | Prisma.gm_server$gm_server_banArgs<ExtArgs>
+  gm_server_custom_value?: boolean | Prisma.gm_server$gm_server_custom_valueArgs<ExtArgs>
   gm_server_leaderboard_options?: boolean | Prisma.gm_server$gm_server_leaderboard_optionsArgs<ExtArgs>
   gm_server_logs_channel?: boolean | Prisma.gm_server$gm_server_logs_channelArgs<ExtArgs>
   gm_server_logs_triggers?: boolean | Prisma.gm_server$gm_server_logs_triggersArgs<ExtArgs>
@@ -6488,6 +6815,7 @@ export type gm_serverOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs 
 export type gm_serverInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   gm_guild?: boolean | Prisma.gm_guildDefaultArgs<ExtArgs>
   gm_server_ban?: boolean | Prisma.gm_server$gm_server_banArgs<ExtArgs>
+  gm_server_custom_value?: boolean | Prisma.gm_server$gm_server_custom_valueArgs<ExtArgs>
   gm_server_leaderboard_options?: boolean | Prisma.gm_server$gm_server_leaderboard_optionsArgs<ExtArgs>
   gm_server_logs_channel?: boolean | Prisma.gm_server$gm_server_logs_channelArgs<ExtArgs>
   gm_server_logs_triggers?: boolean | Prisma.gm_server$gm_server_logs_triggersArgs<ExtArgs>
@@ -6521,6 +6849,7 @@ export type $gm_serverPayload<ExtArgs extends runtime.Types.Extensions.InternalA
   objects: {
     gm_guild: Prisma.$gm_guildPayload<ExtArgs>
     gm_server_ban: Prisma.$gm_server_banPayload<ExtArgs>[]
+    gm_server_custom_value: Prisma.$gm_server_custom_valuePayload<ExtArgs>[]
     gm_server_leaderboard_options: Prisma.$gm_server_leaderboard_optionsPayload<ExtArgs>[]
     gm_server_logs_channel: Prisma.$gm_server_logs_channelPayload<ExtArgs> | null
     gm_server_logs_triggers: Prisma.$gm_server_logs_triggersPayload<ExtArgs>[]
@@ -6904,6 +7233,7 @@ export interface Prisma__gm_serverClient<T, Null = never, ExtArgs extends runtim
   readonly [Symbol.toStringTag]: "PrismaPromise"
   gm_guild<T extends Prisma.gm_guildDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.gm_guildDefaultArgs<ExtArgs>>): Prisma.Prisma__gm_guildClient<runtime.Types.Result.GetResult<Prisma.$gm_guildPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   gm_server_ban<T extends Prisma.gm_server$gm_server_banArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.gm_server$gm_server_banArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$gm_server_banPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  gm_server_custom_value<T extends Prisma.gm_server$gm_server_custom_valueArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.gm_server$gm_server_custom_valueArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$gm_server_custom_valuePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   gm_server_leaderboard_options<T extends Prisma.gm_server$gm_server_leaderboard_optionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.gm_server$gm_server_leaderboard_optionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$gm_server_leaderboard_optionsPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   gm_server_logs_channel<T extends Prisma.gm_server$gm_server_logs_channelArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.gm_server$gm_server_logs_channelArgs<ExtArgs>>): Prisma.Prisma__gm_server_logs_channelClient<runtime.Types.Result.GetResult<Prisma.$gm_server_logs_channelPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   gm_server_logs_triggers<T extends Prisma.gm_server$gm_server_logs_triggersArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.gm_server$gm_server_logs_triggersArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$gm_server_logs_triggersPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
@@ -7341,6 +7671,30 @@ export type gm_server$gm_server_banArgs<ExtArgs extends runtime.Types.Extensions
   take?: number
   skip?: number
   distinct?: Prisma.Gm_server_banScalarFieldEnum | Prisma.Gm_server_banScalarFieldEnum[]
+}
+
+/**
+ * gm_server.gm_server_custom_value
+ */
+export type gm_server$gm_server_custom_valueArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the gm_server_custom_value
+   */
+  select?: Prisma.gm_server_custom_valueSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the gm_server_custom_value
+   */
+  omit?: Prisma.gm_server_custom_valueOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.gm_server_custom_valueInclude<ExtArgs> | null
+  where?: Prisma.gm_server_custom_valueWhereInput
+  orderBy?: Prisma.gm_server_custom_valueOrderByWithRelationInput | Prisma.gm_server_custom_valueOrderByWithRelationInput[]
+  cursor?: Prisma.gm_server_custom_valueWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.Gm_server_custom_valueScalarFieldEnum | Prisma.Gm_server_custom_valueScalarFieldEnum[]
 }
 
 /**

@@ -17,6 +17,7 @@ vi.mock('../../../../../../src/utils/api.js', () => ({
   getAPIUrl: () => '',
   getUrlWithActualParams: (path: string) => path,
 }))
+const CUSTOM_VALUES = '/v6/guilds/g1/servers/s1/custom-values'
 const { fetchAPI } = await import('../../../../../../src/utils/api.js')
 const api = fetchAPI as Mock
 const ready = () => vi.waitFor(() => expect(screen.getByRole('checkbox', { name: /Show Player List/ })).toBeEnabled())
@@ -182,5 +183,61 @@ describe('status publication is a separate command', () => {
       '**{name}** - {team}',
     )
     expect(commands(api)).toHaveLength(0)
+  })
+  it.each([
+    ['saved custom values', true],
+    ['an unavailable custom value list', false],
+  ])('lists the {cv.key} variables from %s', async (_name, available) => {
+    installNetwork(api, {
+      configuration: configuration({
+        settings: { show_player_list_status: true, status_player_list_format: '{name}', show_status_chart: false },
+      }),
+    })
+    const network = api.getMockImplementation()!
+    const row = (key: string, format: string, isNumeric: boolean, label: string | null = null) => ({
+      key,
+      label,
+      emoji: null,
+      format,
+      showInStats: true,
+      leaderboard: false,
+      isNumeric,
+      lastSeenAt: '2026-12-27T12:00:00.000Z',
+    })
+    api.mockImplementation(async (path: string, method: string, body: unknown) => {
+      if (path !== CUSTOM_VALUES) return network(path, method, body)
+      return available
+        ? okJson({
+            values: [
+              row('money', 'currency', true, 'Cash'),
+              row('job', 'auto', false),
+              row('level', 'auto', true),
+              row('playtime', 'duration', true),
+              row('rank', 'text', false),
+            ],
+          })
+        : errJson()
+    })
+    renderStatus()
+    await ready()
+    const reference = screen.getByText('Available variables').closest('details')!
+    await fireEvent.click(reference.querySelector('summary')!)
+    if (!available) {
+      expect(within(reference).queryByRole('button', { name: /Copy \{cv\./ })).not.toBeInTheDocument()
+      return
+    }
+    await vi.waitFor(() =>
+      expect(within(reference).getByRole('button', { name: 'Copy {cv.money}' })).toBeInTheDocument(),
+    )
+    const item = (token: string) =>
+      within(reference)
+        .getByRole('button', { name: `Copy ${token}` })
+        .closest('.ui-template-variable')!
+    expect(item('{cv.money}')).toHaveTextContent('Cash')
+    expect(item('{cv.money}')).toHaveTextContent('Number')
+    expect(item('{cv.job}')).toHaveTextContent('Text')
+    expect(item('{cv.level}')).toHaveTextContent('Number')
+    expect(item('{cv.playtime}')).toHaveTextContent('Duration')
+    expect(item('{cv.rank}')).toHaveTextContent('Text')
   })
 })
