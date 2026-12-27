@@ -30,6 +30,7 @@ const mocks = vi.hoisted(() => ({
   warn: vi.fn(),
   rewardsPoll: vi.fn(),
   rewardsAck: vi.fn(),
+  gmLog: vi.fn(),
 }))
 vi.mock('../../../src/models/v6/rewards.js', () => ({
   pollRewards: mocks.rewardsPoll,
@@ -46,6 +47,7 @@ vi.mock('../../../src/models/v6/rewards.js', () => ({
 vi.mock('@gmod/domain-user/User.js', () => ({ getUserFromSteamID64: mocks.user }))
 vi.mock('@gmod/infra-redis', () => ({ default: { eval: mocks.rate } }))
 vi.mock('../../../src/utils/logger.js', () => ({ logServer: mocks.log }))
+vi.mock('@gmod/shared/logger.js', () => ({ gmLog: mocks.gmLog }))
 vi.mock('../../../src/utils/tools.js', () => ({ lastGmodIntegrationTag: '6.0.0' }))
 vi.mock('../../../src/models/gmod/gmodErrorsModels.js', () => ({ reportGmodErrorPayloadSafe: mocks.errors }))
 vi.mock('../../../src/models/v3/clientsModels.js', () => ({
@@ -390,6 +392,66 @@ describe('authenticated addon dispatcher', () => {
         )
       ).status,
     ).toBe(400)
+  })
+
+  it('accepts players whose empty custom values GMod encodes as an empty array', async () => {
+    const target = server()
+    const bare = { ...actor(), customValues: [] }
+    const say = request(`/servers/s1/players/${id}/say`, { player: bare, text: 'hello', teamOnly: false })
+    expect(await handleAddonRequest(target, say)).toEqual(good)
+    expect(mocks.say).toHaveBeenCalledOnce()
+    expect(
+      (await handleAddonRequest(target, request(`/servers/s1/players/${id}/disconnect`, { player: bare }))).status,
+    ).toBe(200)
+    expect(mocks.disconnect).toHaveBeenCalledOnce()
+    const batch = [{ endpoint: `/servers/s1/players/${id}/spawn`, data: { player: bare } }]
+    expect((await handleAddonRequest(target, request('/servers/s1/logs', batch))).status).toBe(200)
+    expect(mocks.log).toHaveBeenCalledTimes(3)
+    expect(
+      (
+        await handleAddonRequest(
+          target,
+          request('/servers/s1/status', { ...status(), players: 1, playersList: [bare] }),
+        )
+      ).status,
+    ).toBe(200)
+    expect(mocks.status).toHaveBeenLastCalledWith(
+      target,
+      expect.objectContaining({ playersList: [expect.objectContaining({ customValues: {} })] }),
+    )
+    const listed = { ...actor(), customValues: ['money'] }
+    expect(
+      (await handleAddonRequest(target, request(`/servers/s1/players/${id}/say`, { ...say.body, player: listed })))
+        .status,
+    ).toBe(400)
+    expect(mocks.say).toHaveBeenCalledOnce()
+  })
+
+  it('logs one rejected payload per server and endpoint every ten minutes', async () => {
+    vi.useFakeTimers({ now: new Date('2026-12-27T12:00:00Z') })
+    try {
+      const target = { ...server(), getID: () => 'quiet' } as unknown as Server
+      const listed = { ...actor(), customValues: ['money'] }
+      const badStatus = request('/servers/quiet/status', { ...status(), players: 1, playersList: [listed] })
+      const badSay = request(`/servers/quiet/players/${id}/say`, { player: listed, text: 'hi', teamOnly: false })
+      const badBatch = request('/servers/quiet/logs', [{ endpoint: '/servers/quiet/stop', data: {} }])
+      for (const bad of [badStatus, badStatus, badSay, badSay, badBatch]) {
+        expect(await handleAddonRequest(target, bad)).toEqual({ status: 400, body: { error: 'invalid_payload' } })
+      }
+      expect(mocks.gmLog.mock.calls).toEqual([
+        [
+          'warn',
+          'Addon payload rejected for server quiet on /status (playersList.0.customValues: Expected object, received array)',
+        ],
+        ['warn', 'Addon payload rejected for server quiet on /players/say'],
+        ['warn', 'Addon payload rejected for server quiet on /logs'],
+      ])
+      vi.advanceTimersByTime(10 * 60_000)
+      await handleAddonRequest(target, badStatus)
+      expect(mocks.gmLog).toHaveBeenCalledTimes(4)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it.each([

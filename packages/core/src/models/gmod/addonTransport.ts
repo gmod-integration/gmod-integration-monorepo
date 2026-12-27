@@ -7,6 +7,7 @@ import { AddonRequestSchema, ADDON_MAX_LOG_ENTRIES, type AddonRequest } from '@g
 import { GmodCaptureDataSchema } from '@gmod/schema/gmod/GmodCaptureDataSchema.js'
 import { ServerDashboardSettingsSchema } from '@gmod/schema/server/DashboardSettingsSchema.js'
 import { AccessDeniedError } from '@gmod/domain-access/index.js'
+import { gmLog } from '@gmod/shared/logger.js'
 import { logServer } from '../../utils/logger.js'
 import { lastGmodIntegrationTag } from '../../utils/tools.js'
 import {
@@ -51,9 +52,25 @@ const ok = (body: unknown = { success: true }): AddonResult => ({ status: 200, b
 const invalid = (): AddonResult => ({ status: 400, body: { error: 'invalid_payload' } })
 const forbidden = (): AddonResult => ({ status: 403, body: { error: 'forbidden' } })
 const notFound = (): AddonResult => ({ status: 404, body: { error: 'unknown_addon_endpoint' } })
+const REJECTION_LOG_INTERVAL_MS = 10 * 60_000
+// Keys are bounded: endpoints reach `rejected` only after their route is recognized.
+const rejectionLoggedAt = new Map<string, number>()
+/** Rejects an addon payload and leaves one trace per server and endpoint, so a schema mismatch never stays silent. */
+function rejected(server: Server, endpoint: string, issue?: z.ZodIssue): AddonResult {
+  const key = `${server.getID()} ${endpoint}`
+  const now = Date.now()
+  if (now - (rejectionLoggedAt.get(key) ?? -Infinity) >= REJECTION_LOG_INTERVAL_MS) {
+    rejectionLoggedAt.set(key, now)
+    const field = issue ? ` (${issue.path.join('.')}: ${issue.message})` : ''
+    gmLog('warn', `Addon payload rejected for server ${server.getID()} on ${endpoint}${field}`)
+  }
+  return invalid()
+}
 const steamID = z.string().regex(/^\d{17}$/)
 const text = (max = 1024) => z.string().max(max)
 const record = z.record(z.unknown())
+// GMod's util.TableToJSON encodes an empty Lua table as `[]`, so a player without custom values sends one.
+const luaRecord = z.preprocess((value) => (Array.isArray(value) && value.length === 0 ? {} : value), record)
 const emptyLuaTable = (value: unknown): boolean =>
   !!value && typeof value === 'object' && !Array.isArray(value) && Object.keys(value).length === 0
 const luaArray = <T extends z.ZodTypeAny>(item: T, maximum: number) =>
@@ -67,7 +84,7 @@ const player = z
     kills: z.number().finite(),
     deaths: z.number().finite(),
     connectTime: z.number().finite(),
-    customValues: record,
+    customValues: luaRecord,
     team: z.object({ id: z.number().finite(), name: text(256) }).passthrough(),
     position: z.object({ x: z.number().finite(), y: z.number().finite(), z: z.number().finite() }),
     angle: z.object({ p: z.number().finite(), y: z.number().finite(), r: z.number().finite() }),
@@ -256,7 +273,7 @@ async function playerEvent(
     !/^spawn\/(prop|sent|npc|vehicle|effect|ragdoll|swep)$/.test(event)
   )
     return notFound()
-  if (!validEventBody(event, body, id)) return invalid()
+  if (!validEventBody(event, body, id)) return rejected(server, `/players/${event}`)
   if (Object.hasOwn(moneyActions, event)) return moneyActions[event as keyof typeof moneyActions](server, body)
   const spawned = /^spawn\/(prop|sent|npc|vehicle|effect|ragdoll|swep)$/.exec(event)
   const logID = spawned ? 'player_spawn_object' : eventLogs[event]
@@ -377,7 +394,7 @@ export async function handleAddonRequest(server: Server, rawRequest: AddonReques
         : undefined
     })
     // Validate the entire batch before recording anything, preventing partial writes on bad input.
-    if (entries.some((entry) => !entry)) return invalid()
+    if (entries.some((entry) => !entry)) return rejected(server, '/logs')
     for (const entry of entries) {
       const result = await playerEvent(server, entry!.id, entry!.event, entry!.body)
       if (result.status !== 200) return result
@@ -417,7 +434,7 @@ export async function handleAddonRequest(server: Server, rawRequest: AddonReques
   }
   if (path === '/status' || path === '/start') {
     const parsedStatus = statusBody.safeParse(body)
-    if (!parsedStatus.success) return invalid()
+    if (!parsedStatus.success) return rejected(server, path, parsedStatus.error.issues[0])
     const result = await processPostStatus(server, parsedStatus.data)
     if (result.status === 200 && path === '/start') await logServer(server, 'server_start')
     return result
