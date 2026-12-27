@@ -131,19 +131,25 @@ describe('commands/player/leaderboard autocomplete', () => {
     expect(getServerLeaderboardCategoriesMock).not.toHaveBeenCalled()
   })
 
-  it('responds with translated matching categories', async () => {
-    const interaction = makeInteraction({
-      options: {
-        getFocused: vi.fn(() => ({ name: 'category', value: 'kil' })),
-        getString: vi.fn(() => 's1'),
-      },
-    })
-    getServerLeaderboardCategoriesMock.mockResolvedValueOnce(['kills', 'deaths'])
+  it('responds with the named categories that match what was typed, by name or value', async () => {
+    const categories = [
+      { value: 'total_kill', name: 'Kills' },
+      { value: 'total_death', name: 'Deaths' },
+      { value: 'cv:money', name: '💰⠀Money' },
+    ]
+    const autocomplete = async (value: string) => {
+      const interaction = makeInteraction({
+        options: { getFocused: vi.fn(() => ({ name: 'category', value })), getString: vi.fn(() => 's1') },
+      })
+      getServerLeaderboardCategoriesMock.mockResolvedValueOnce(categories)
+      await leaderboard.autocomplete(interaction)
+      return interaction
+    }
 
-    await leaderboard.autocomplete(interaction)
-
-    expect(getServerLeaderboardCategoriesMock).toHaveBeenCalledWith('s1', 'g1')
-    expect(interaction.respond).toHaveBeenCalledWith([{ name: 'kills', value: 'kills' }])
+    const byName = await autocomplete('KIL')
+    expect(getServerLeaderboardCategoriesMock).toHaveBeenCalledWith('s1', 'g1', byName.guild.preferredLocale)
+    expect(byName.respond).toHaveBeenCalledWith([{ value: 'total_kill', name: 'Kills' }])
+    expect((await autocomplete('cv:')).respond).toHaveBeenCalledWith([{ value: 'cv:money', name: '💰⠀Money' }])
   })
 
   it('does nothing for an unrecognized focused option', async () => {

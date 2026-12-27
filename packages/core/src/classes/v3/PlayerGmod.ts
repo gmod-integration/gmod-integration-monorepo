@@ -9,6 +9,8 @@ import { LogLevel } from '../../utils/logger.js'
 import { Position } from './Position.js'
 import { Angle } from './Angle.js'
 import { CustomValues } from './CustomValues.js'
+import { recordPlayerCustomValues } from '@gmod/domain-server/customValueSettings.js'
+import { formatCustomValue, numericCustomValue, type CustomValue } from '../../utils/customValues.js'
 import { getTranslate } from '../../utils/localizations.js'
 import { secToTime } from '../../utils/discordFormat.js'
 import { type WSSendToServerData, wsSendToServerQueue } from '@gmod/infra-websocket/queues.js'
@@ -95,8 +97,16 @@ export class PlayerGmod extends BaseClass implements PlayerGmodInterface {
     this.timeLastTeamChange = obj.timeLastTeamChange || 0
   }
 
-  getStringFromString(str: string) {
+  /** Fills a template; `{cv.key}` reads a custom value, formatted by the caller or with the default format. */
+  getStringFromString(
+    str: string,
+    formatValue: (key: string, value: CustomValue) => string = (key, value) => formatCustomValue(key, value, 'en'),
+  ) {
+    // Custom values first: a player name that contains `{cv.…}` must stay text.
     return str
+      .replace(/{cv\.([^{}\s]{1,64})}/g, (_, key: string) =>
+        Object.hasOwn(this.customValues, key) ? formatValue(key, this.customValues[key]) : '',
+      )
       .replace(/{name}/g, this.name)
       .replace(/{steamID64}/g, this.steamID64)
       .replace(/{team}/g, this.team.getName())
@@ -214,6 +224,7 @@ export class PlayerGmod extends BaseClass implements PlayerGmodInterface {
           },
         })
       }
+      await this.recordCustomValues(serverID)
       if (await isErasureBlocked(undefined, steamID64)) {
         await prisma.gm_server_stat.deleteMany({
           where: { server_id: serverID, steam_id: steamID64, updatedAt: saved.updatedAt },
@@ -222,6 +233,19 @@ export class PlayerGmod extends BaseClass implements PlayerGmodInterface {
     } catch (error) {
       console.error(error)
       throw error
+    }
+  }
+
+  /** Ranked values belong to the statistics row: they follow it, erasure included. A failure never loses the row. */
+  private async recordCustomValues(serverID: string) {
+    const values = Object.entries(this.customValues as Record<string, CustomValue>).map(([key, value]) => ({
+      key,
+      numeric: numericCustomValue(value),
+    }))
+    try {
+      await recordPlayerCustomValues(serverID, this.steamID64, values)
+    } catch (error) {
+      console.error('Custom values could not be recorded', error)
     }
   }
 

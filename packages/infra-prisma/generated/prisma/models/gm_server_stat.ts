@@ -314,6 +314,7 @@ export type gm_server_statWhereInput = {
   updatedAt?: Prisma.DateTimeFilter<"gm_server_stat"> | Date | string
   gm_server?: Prisma.XOR<Prisma.Gm_serverScalarRelationFilter, Prisma.gm_serverWhereInput>
   gm_user_steam?: Prisma.XOR<Prisma.Gm_user_steamScalarRelationFilter, Prisma.gm_user_steamWhereInput>
+  gm_server_stat_custom_value?: Prisma.Gm_server_stat_custom_valueListRelationFilter
 }
 
 export type gm_server_statOrderByWithRelationInput = {
@@ -334,6 +335,7 @@ export type gm_server_statOrderByWithRelationInput = {
   updatedAt?: Prisma.SortOrder
   gm_server?: Prisma.gm_serverOrderByWithRelationInput
   gm_user_steam?: Prisma.gm_user_steamOrderByWithRelationInput
+  gm_server_stat_custom_value?: Prisma.gm_server_stat_custom_valueOrderByRelationAggregateInput
   _relevance?: Prisma.gm_server_statOrderByRelevanceInput
 }
 
@@ -359,6 +361,7 @@ export type gm_server_statWhereUniqueInput = Prisma.AtLeast<{
   updatedAt?: Prisma.DateTimeFilter<"gm_server_stat"> | Date | string
   gm_server?: Prisma.XOR<Prisma.Gm_serverScalarRelationFilter, Prisma.gm_serverWhereInput>
   gm_user_steam?: Prisma.XOR<Prisma.Gm_user_steamScalarRelationFilter, Prisma.gm_user_steamWhereInput>
+  gm_server_stat_custom_value?: Prisma.Gm_server_stat_custom_valueListRelationFilter
 }, "server_id_steam_id">
 
 export type gm_server_statOrderByWithAggregationInput = {
@@ -421,6 +424,7 @@ export type gm_server_statCreateInput = {
   updatedAt?: Date | string
   gm_server: Prisma.gm_serverCreateNestedOneWithoutGm_server_statInput
   gm_user_steam: Prisma.gm_user_steamCreateNestedOneWithoutGm_server_statInput
+  gm_server_stat_custom_value?: Prisma.gm_server_stat_custom_valueCreateNestedManyWithoutGm_server_statInput
 }
 
 export type gm_server_statUncheckedCreateInput = {
@@ -439,6 +443,7 @@ export type gm_server_statUncheckedCreateInput = {
   bypassMaintenance?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
+  gm_server_stat_custom_value?: Prisma.gm_server_stat_custom_valueUncheckedCreateNestedManyWithoutGm_server_statInput
 }
 
 export type gm_server_statUpdateInput = {
@@ -457,6 +462,7 @@ export type gm_server_statUpdateInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   gm_server?: Prisma.gm_serverUpdateOneRequiredWithoutGm_server_statNestedInput
   gm_user_steam?: Prisma.gm_user_steamUpdateOneRequiredWithoutGm_server_statNestedInput
+  gm_server_stat_custom_value?: Prisma.gm_server_stat_custom_valueUpdateManyWithoutGm_server_statNestedInput
 }
 
 export type gm_server_statUncheckedUpdateInput = {
@@ -475,6 +481,7 @@ export type gm_server_statUncheckedUpdateInput = {
   bypassMaintenance?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  gm_server_stat_custom_value?: Prisma.gm_server_stat_custom_valueUncheckedUpdateManyWithoutGm_server_statNestedInput
 }
 
 export type gm_server_statCreateManyInput = {
@@ -537,6 +544,11 @@ export type Gm_server_statListRelationFilter = {
 
 export type gm_server_statOrderByRelationAggregateInput = {
   _count?: Prisma.SortOrder
+}
+
+export type Gm_server_statScalarRelationFilter = {
+  is?: Prisma.gm_server_statWhereInput
+  isNot?: Prisma.gm_server_statWhereInput
 }
 
 export type gm_server_statOrderByRelevanceInput = {
@@ -662,6 +674,20 @@ export type gm_server_statUncheckedUpdateManyWithoutGm_serverNestedInput = {
   deleteMany?: Prisma.gm_server_statScalarWhereInput | Prisma.gm_server_statScalarWhereInput[]
 }
 
+export type gm_server_statCreateNestedOneWithoutGm_server_stat_custom_valueInput = {
+  create?: Prisma.XOR<Prisma.gm_server_statCreateWithoutGm_server_stat_custom_valueInput, Prisma.gm_server_statUncheckedCreateWithoutGm_server_stat_custom_valueInput>
+  connectOrCreate?: Prisma.gm_server_statCreateOrConnectWithoutGm_server_stat_custom_valueInput
+  connect?: Prisma.gm_server_statWhereUniqueInput
+}
+
+export type gm_server_statUpdateOneRequiredWithoutGm_server_stat_custom_valueNestedInput = {
+  create?: Prisma.XOR<Prisma.gm_server_statCreateWithoutGm_server_stat_custom_valueInput, Prisma.gm_server_statUncheckedCreateWithoutGm_server_stat_custom_valueInput>
+  connectOrCreate?: Prisma.gm_server_statCreateOrConnectWithoutGm_server_stat_custom_valueInput
+  upsert?: Prisma.gm_server_statUpsertWithoutGm_server_stat_custom_valueInput
+  connect?: Prisma.gm_server_statWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.gm_server_statUpdateToOneWithWhereWithoutGm_server_stat_custom_valueInput, Prisma.gm_server_statUpdateWithoutGm_server_stat_custom_valueInput>, Prisma.gm_server_statUncheckedUpdateWithoutGm_server_stat_custom_valueInput>
+}
+
 export type gm_server_statCreateNestedManyWithoutGm_user_steamInput = {
   create?: Prisma.XOR<Prisma.gm_server_statCreateWithoutGm_user_steamInput, Prisma.gm_server_statUncheckedCreateWithoutGm_user_steamInput> | Prisma.gm_server_statCreateWithoutGm_user_steamInput[] | Prisma.gm_server_statUncheckedCreateWithoutGm_user_steamInput[]
   connectOrCreate?: Prisma.gm_server_statCreateOrConnectWithoutGm_user_steamInput | Prisma.gm_server_statCreateOrConnectWithoutGm_user_steamInput[]
@@ -719,6 +745,7 @@ export type gm_server_statCreateWithoutGm_serverInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   gm_user_steam: Prisma.gm_user_steamCreateNestedOneWithoutGm_server_statInput
+  gm_server_stat_custom_value?: Prisma.gm_server_stat_custom_valueCreateNestedManyWithoutGm_server_statInput
 }
 
 export type gm_server_statUncheckedCreateWithoutGm_serverInput = {
@@ -736,6 +763,7 @@ export type gm_server_statUncheckedCreateWithoutGm_serverInput = {
   bypassMaintenance?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
+  gm_server_stat_custom_value?: Prisma.gm_server_stat_custom_valueUncheckedCreateNestedManyWithoutGm_server_statInput
 }
 
 export type gm_server_statCreateOrConnectWithoutGm_serverInput = {
@@ -785,6 +813,94 @@ export type gm_server_statScalarWhereInput = {
   updatedAt?: Prisma.DateTimeFilter<"gm_server_stat"> | Date | string
 }
 
+export type gm_server_statCreateWithoutGm_server_stat_custom_valueInput = {
+  name?: string
+  rank?: string
+  total_time?: number
+  total_death?: number
+  total_kill?: number
+  total_money?: number
+  total_connect?: number
+  last_connect?: Date | string
+  first_join?: Date | string
+  custom_values: string
+  bypassMaintenance?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  gm_server: Prisma.gm_serverCreateNestedOneWithoutGm_server_statInput
+  gm_user_steam: Prisma.gm_user_steamCreateNestedOneWithoutGm_server_statInput
+}
+
+export type gm_server_statUncheckedCreateWithoutGm_server_stat_custom_valueInput = {
+  steam_id: string
+  server_id: string
+  name?: string
+  rank?: string
+  total_time?: number
+  total_death?: number
+  total_kill?: number
+  total_money?: number
+  total_connect?: number
+  last_connect?: Date | string
+  first_join?: Date | string
+  custom_values: string
+  bypassMaintenance?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+}
+
+export type gm_server_statCreateOrConnectWithoutGm_server_stat_custom_valueInput = {
+  where: Prisma.gm_server_statWhereUniqueInput
+  create: Prisma.XOR<Prisma.gm_server_statCreateWithoutGm_server_stat_custom_valueInput, Prisma.gm_server_statUncheckedCreateWithoutGm_server_stat_custom_valueInput>
+}
+
+export type gm_server_statUpsertWithoutGm_server_stat_custom_valueInput = {
+  update: Prisma.XOR<Prisma.gm_server_statUpdateWithoutGm_server_stat_custom_valueInput, Prisma.gm_server_statUncheckedUpdateWithoutGm_server_stat_custom_valueInput>
+  create: Prisma.XOR<Prisma.gm_server_statCreateWithoutGm_server_stat_custom_valueInput, Prisma.gm_server_statUncheckedCreateWithoutGm_server_stat_custom_valueInput>
+  where?: Prisma.gm_server_statWhereInput
+}
+
+export type gm_server_statUpdateToOneWithWhereWithoutGm_server_stat_custom_valueInput = {
+  where?: Prisma.gm_server_statWhereInput
+  data: Prisma.XOR<Prisma.gm_server_statUpdateWithoutGm_server_stat_custom_valueInput, Prisma.gm_server_statUncheckedUpdateWithoutGm_server_stat_custom_valueInput>
+}
+
+export type gm_server_statUpdateWithoutGm_server_stat_custom_valueInput = {
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  rank?: Prisma.StringFieldUpdateOperationsInput | string
+  total_time?: Prisma.IntFieldUpdateOperationsInput | number
+  total_death?: Prisma.IntFieldUpdateOperationsInput | number
+  total_kill?: Prisma.IntFieldUpdateOperationsInput | number
+  total_money?: Prisma.IntFieldUpdateOperationsInput | number
+  total_connect?: Prisma.IntFieldUpdateOperationsInput | number
+  last_connect?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  first_join?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  custom_values?: Prisma.StringFieldUpdateOperationsInput | string
+  bypassMaintenance?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  gm_server?: Prisma.gm_serverUpdateOneRequiredWithoutGm_server_statNestedInput
+  gm_user_steam?: Prisma.gm_user_steamUpdateOneRequiredWithoutGm_server_statNestedInput
+}
+
+export type gm_server_statUncheckedUpdateWithoutGm_server_stat_custom_valueInput = {
+  steam_id?: Prisma.StringFieldUpdateOperationsInput | string
+  server_id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  rank?: Prisma.StringFieldUpdateOperationsInput | string
+  total_time?: Prisma.IntFieldUpdateOperationsInput | number
+  total_death?: Prisma.IntFieldUpdateOperationsInput | number
+  total_kill?: Prisma.IntFieldUpdateOperationsInput | number
+  total_money?: Prisma.IntFieldUpdateOperationsInput | number
+  total_connect?: Prisma.IntFieldUpdateOperationsInput | number
+  last_connect?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  first_join?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  custom_values?: Prisma.StringFieldUpdateOperationsInput | string
+  bypassMaintenance?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+}
+
 export type gm_server_statCreateWithoutGm_user_steamInput = {
   name?: string
   rank?: string
@@ -800,6 +916,7 @@ export type gm_server_statCreateWithoutGm_user_steamInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   gm_server: Prisma.gm_serverCreateNestedOneWithoutGm_server_statInput
+  gm_server_stat_custom_value?: Prisma.gm_server_stat_custom_valueCreateNestedManyWithoutGm_server_statInput
 }
 
 export type gm_server_statUncheckedCreateWithoutGm_user_steamInput = {
@@ -817,6 +934,7 @@ export type gm_server_statUncheckedCreateWithoutGm_user_steamInput = {
   bypassMaintenance?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
+  gm_server_stat_custom_value?: Prisma.gm_server_stat_custom_valueUncheckedCreateNestedManyWithoutGm_server_statInput
 }
 
 export type gm_server_statCreateOrConnectWithoutGm_user_steamInput = {
@@ -877,6 +995,7 @@ export type gm_server_statUpdateWithoutGm_serverInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   gm_user_steam?: Prisma.gm_user_steamUpdateOneRequiredWithoutGm_server_statNestedInput
+  gm_server_stat_custom_value?: Prisma.gm_server_stat_custom_valueUpdateManyWithoutGm_server_statNestedInput
 }
 
 export type gm_server_statUncheckedUpdateWithoutGm_serverInput = {
@@ -894,6 +1013,7 @@ export type gm_server_statUncheckedUpdateWithoutGm_serverInput = {
   bypassMaintenance?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  gm_server_stat_custom_value?: Prisma.gm_server_stat_custom_valueUncheckedUpdateManyWithoutGm_server_statNestedInput
 }
 
 export type gm_server_statUncheckedUpdateManyWithoutGm_serverInput = {
@@ -945,6 +1065,7 @@ export type gm_server_statUpdateWithoutGm_user_steamInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   gm_server?: Prisma.gm_serverUpdateOneRequiredWithoutGm_server_statNestedInput
+  gm_server_stat_custom_value?: Prisma.gm_server_stat_custom_valueUpdateManyWithoutGm_server_statNestedInput
 }
 
 export type gm_server_statUncheckedUpdateWithoutGm_user_steamInput = {
@@ -962,6 +1083,7 @@ export type gm_server_statUncheckedUpdateWithoutGm_user_steamInput = {
   bypassMaintenance?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  gm_server_stat_custom_value?: Prisma.gm_server_stat_custom_valueUncheckedUpdateManyWithoutGm_server_statNestedInput
 }
 
 export type gm_server_statUncheckedUpdateManyWithoutGm_user_steamInput = {
@@ -982,6 +1104,35 @@ export type gm_server_statUncheckedUpdateManyWithoutGm_user_steamInput = {
 }
 
 
+/**
+ * Count Type Gm_server_statCountOutputType
+ */
+
+export type Gm_server_statCountOutputType = {
+  gm_server_stat_custom_value: number
+}
+
+export type Gm_server_statCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  gm_server_stat_custom_value?: boolean | Gm_server_statCountOutputTypeCountGm_server_stat_custom_valueArgs
+}
+
+/**
+ * Gm_server_statCountOutputType without action
+ */
+export type Gm_server_statCountOutputTypeDefaultArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Gm_server_statCountOutputType
+   */
+  select?: Prisma.Gm_server_statCountOutputTypeSelect<ExtArgs> | null
+}
+
+/**
+ * Gm_server_statCountOutputType without action
+ */
+export type Gm_server_statCountOutputTypeCountGm_server_stat_custom_valueArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.gm_server_stat_custom_valueWhereInput
+}
+
 
 export type gm_server_statSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   steam_id?: boolean
@@ -1001,6 +1152,8 @@ export type gm_server_statSelect<ExtArgs extends runtime.Types.Extensions.Intern
   updatedAt?: boolean
   gm_server?: boolean | Prisma.gm_serverDefaultArgs<ExtArgs>
   gm_user_steam?: boolean | Prisma.gm_user_steamDefaultArgs<ExtArgs>
+  gm_server_stat_custom_value?: boolean | Prisma.gm_server_stat$gm_server_stat_custom_valueArgs<ExtArgs>
+  _count?: boolean | Prisma.Gm_server_statCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["gm_server_stat"]>
 
 
@@ -1027,6 +1180,8 @@ export type gm_server_statOmit<ExtArgs extends runtime.Types.Extensions.Internal
 export type gm_server_statInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   gm_server?: boolean | Prisma.gm_serverDefaultArgs<ExtArgs>
   gm_user_steam?: boolean | Prisma.gm_user_steamDefaultArgs<ExtArgs>
+  gm_server_stat_custom_value?: boolean | Prisma.gm_server_stat$gm_server_stat_custom_valueArgs<ExtArgs>
+  _count?: boolean | Prisma.Gm_server_statCountOutputTypeDefaultArgs<ExtArgs>
 }
 
 export type $gm_server_statPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1034,6 +1189,7 @@ export type $gm_server_statPayload<ExtArgs extends runtime.Types.Extensions.Inte
   objects: {
     gm_server: Prisma.$gm_serverPayload<ExtArgs>
     gm_user_steam: Prisma.$gm_user_steamPayload<ExtArgs>
+    gm_server_stat_custom_value: Prisma.$gm_server_stat_custom_valuePayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     steam_id: string
@@ -1393,6 +1549,7 @@ export interface Prisma__gm_server_statClient<T, Null = never, ExtArgs extends r
   readonly [Symbol.toStringTag]: "PrismaPromise"
   gm_server<T extends Prisma.gm_serverDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.gm_serverDefaultArgs<ExtArgs>>): Prisma.Prisma__gm_serverClient<runtime.Types.Result.GetResult<Prisma.$gm_serverPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   gm_user_steam<T extends Prisma.gm_user_steamDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.gm_user_steamDefaultArgs<ExtArgs>>): Prisma.Prisma__gm_user_steamClient<runtime.Types.Result.GetResult<Prisma.$gm_user_steamPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+  gm_server_stat_custom_value<T extends Prisma.gm_server_stat$gm_server_stat_custom_valueArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.gm_server_stat$gm_server_stat_custom_valueArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$gm_server_stat_custom_valuePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1782,6 +1939,30 @@ export type gm_server_statDeleteManyArgs<ExtArgs extends runtime.Types.Extension
    * Limit how many gm_server_stats to delete.
    */
   limit?: number
+}
+
+/**
+ * gm_server_stat.gm_server_stat_custom_value
+ */
+export type gm_server_stat$gm_server_stat_custom_valueArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the gm_server_stat_custom_value
+   */
+  select?: Prisma.gm_server_stat_custom_valueSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the gm_server_stat_custom_value
+   */
+  omit?: Prisma.gm_server_stat_custom_valueOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.gm_server_stat_custom_valueInclude<ExtArgs> | null
+  where?: Prisma.gm_server_stat_custom_valueWhereInput
+  orderBy?: Prisma.gm_server_stat_custom_valueOrderByWithRelationInput | Prisma.gm_server_stat_custom_valueOrderByWithRelationInput[]
+  cursor?: Prisma.gm_server_stat_custom_valueWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.Gm_server_stat_custom_valueScalarFieldEnum | Prisma.Gm_server_stat_custom_valueScalarFieldEnum[]
 }
 
 /**

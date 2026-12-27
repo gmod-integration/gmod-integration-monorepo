@@ -65,6 +65,8 @@ export const ModelName = {
   gm_role_auto: 'gm_role_auto',
   gm_server: 'gm_server',
   gm_server_customValues: 'gm_server_customValues',
+  gm_server_custom_value: 'gm_server_custom_value',
+  gm_server_stat_custom_value: 'gm_server_stat_custom_value',
   gm_server_leaderboard_options: 'gm_server_leaderboard_options',
   gm_server_links: 'gm_server_links',
   gm_server_logs_channel: 'gm_server_logs_channel',
@@ -309,6 +311,34 @@ export const Gm_server_customValuesScalarFieldEnum = {
 } as const
 
 export type Gm_server_customValuesScalarFieldEnum = (typeof Gm_server_customValuesScalarFieldEnum)[keyof typeof Gm_server_customValuesScalarFieldEnum]
+
+
+export const Gm_server_custom_valueScalarFieldEnum = {
+  serverID: 'serverID',
+  key: 'key',
+  label: 'label',
+  emoji: 'emoji',
+  format: 'format',
+  showInStats: 'showInStats',
+  leaderboard: 'leaderboard',
+  isNumeric: 'isNumeric',
+  lastSeenAt: 'lastSeenAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type Gm_server_custom_valueScalarFieldEnum = (typeof Gm_server_custom_valueScalarFieldEnum)[keyof typeof Gm_server_custom_valueScalarFieldEnum]
+
+
+export const Gm_server_stat_custom_valueScalarFieldEnum = {
+  server_id: 'server_id',
+  steam_id: 'steam_id',
+  key: 'key',
+  value: 'value',
+  updatedAt: 'updatedAt'
+} as const
+
+export type Gm_server_stat_custom_valueScalarFieldEnum = (typeof Gm_server_stat_custom_valueScalarFieldEnum)[keyof typeof Gm_server_stat_custom_valueScalarFieldEnum]
 
 
 export const Gm_server_leaderboard_optionsScalarFieldEnum = {
@@ -998,6 +1028,26 @@ export const gm_server_customValuesOrderByRelevanceFieldEnum = {
 } as const
 
 export type gm_server_customValuesOrderByRelevanceFieldEnum = (typeof gm_server_customValuesOrderByRelevanceFieldEnum)[keyof typeof gm_server_customValuesOrderByRelevanceFieldEnum]
+
+
+export const gm_server_custom_valueOrderByRelevanceFieldEnum = {
+  serverID: 'serverID',
+  key: 'key',
+  label: 'label',
+  emoji: 'emoji',
+  format: 'format'
+} as const
+
+export type gm_server_custom_valueOrderByRelevanceFieldEnum = (typeof gm_server_custom_valueOrderByRelevanceFieldEnum)[keyof typeof gm_server_custom_valueOrderByRelevanceFieldEnum]
+
+
+export const gm_server_stat_custom_valueOrderByRelevanceFieldEnum = {
+  server_id: 'server_id',
+  steam_id: 'steam_id',
+  key: 'key'
+} as const
+
+export type gm_server_stat_custom_valueOrderByRelevanceFieldEnum = (typeof gm_server_stat_custom_valueOrderByRelevanceFieldEnum)[keyof typeof gm_server_stat_custom_valueOrderByRelevanceFieldEnum]
 
 
 export const gm_server_leaderboard_optionsOrderByRelevanceFieldEnum = {

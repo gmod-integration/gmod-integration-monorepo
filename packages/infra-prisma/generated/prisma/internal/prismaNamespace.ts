@@ -411,6 +411,8 @@ export const ModelName = {
   gm_role_auto: 'gm_role_auto',
   gm_server: 'gm_server',
   gm_server_customValues: 'gm_server_customValues',
+  gm_server_custom_value: 'gm_server_custom_value',
+  gm_server_stat_custom_value: 'gm_server_stat_custom_value',
   gm_server_leaderboard_options: 'gm_server_leaderboard_options',
   gm_server_links: 'gm_server_links',
   gm_server_logs_channel: 'gm_server_logs_channel',
@@ -463,7 +465,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "banUsers" | "gm_discordToken" | "gm_gmodstore_purchases" | "gm_guild" | "gm_guild_auto_roles" | "gm_guild_member" | "gm_guild_premium" | "gm_guild_settings" | "gm_guild_verify_msg" | "gm_guild_verify_role" | "gm_panelToken" | "gm_role_auto" | "gm_server" | "gm_server_customValues" | "gm_server_leaderboard_options" | "gm_server_links" | "gm_server_logs_channel" | "gm_server_pseudo" | "gm_server_report_bugs" | "gm_server_roles" | "gm_server_screenshot_channels" | "gm_server_screenshots" | "gm_users_transfers" | "gm_server_settings" | "gm_server_stat" | "gm_server_stat_team_time" | "gm_server_stat_session" | "gm_server_status" | "gm_server_status_history" | "gm_server_sync_chat_filter" | "gm_server_sync_roles" | "gm_guild_verification_check" | "gm_server_sync_team_roles" | "gm_server_vote" | "gm_server_vote_channels" | "gm_server_warn" | "gm_server_ban" | "gm_server_warn_options" | "gm_status" | "gm_guild_webooks" | "gm_server_logs_triggers" | "gm_server_status_channel" | "gm_status_button" | "gm_sync_chat" | "gm_user" | "gm_user_steam" | "gm_users_data_request" | "gm_users_notifications" | "gm_user_erasure" | "gm_user_security" | "users"
+    modelProps: "banUsers" | "gm_discordToken" | "gm_gmodstore_purchases" | "gm_guild" | "gm_guild_auto_roles" | "gm_guild_member" | "gm_guild_premium" | "gm_guild_settings" | "gm_guild_verify_msg" | "gm_guild_verify_role" | "gm_panelToken" | "gm_role_auto" | "gm_server" | "gm_server_customValues" | "gm_server_custom_value" | "gm_server_stat_custom_value" | "gm_server_leaderboard_options" | "gm_server_links" | "gm_server_logs_channel" | "gm_server_pseudo" | "gm_server_report_bugs" | "gm_server_roles" | "gm_server_screenshot_channels" | "gm_server_screenshots" | "gm_users_transfers" | "gm_server_settings" | "gm_server_stat" | "gm_server_stat_team_time" | "gm_server_stat_session" | "gm_server_status" | "gm_server_status_history" | "gm_server_sync_chat_filter" | "gm_server_sync_roles" | "gm_guild_verification_check" | "gm_server_sync_team_roles" | "gm_server_vote" | "gm_server_vote_channels" | "gm_server_warn" | "gm_server_ban" | "gm_server_warn_options" | "gm_status" | "gm_guild_webooks" | "gm_server_logs_triggers" | "gm_server_status_channel" | "gm_status_button" | "gm_sync_chat" | "gm_user" | "gm_user_steam" | "gm_users_data_request" | "gm_users_notifications" | "gm_user_erasure" | "gm_user_security" | "users"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -1388,6 +1390,138 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         count: {
           args: Prisma.gm_server_customValuesCountArgs<ExtArgs>
           result: runtime.Types.Utils.Optional<Prisma.Gm_server_customValuesCountAggregateOutputType> | number
+        }
+      }
+    }
+    gm_server_custom_value: {
+      payload: Prisma.$gm_server_custom_valuePayload<ExtArgs>
+      fields: Prisma.gm_server_custom_valueFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.gm_server_custom_valueFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$gm_server_custom_valuePayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.gm_server_custom_valueFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$gm_server_custom_valuePayload>
+        }
+        findFirst: {
+          args: Prisma.gm_server_custom_valueFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$gm_server_custom_valuePayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.gm_server_custom_valueFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$gm_server_custom_valuePayload>
+        }
+        findMany: {
+          args: Prisma.gm_server_custom_valueFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$gm_server_custom_valuePayload>[]
+        }
+        create: {
+          args: Prisma.gm_server_custom_valueCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$gm_server_custom_valuePayload>
+        }
+        createMany: {
+          args: Prisma.gm_server_custom_valueCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        delete: {
+          args: Prisma.gm_server_custom_valueDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$gm_server_custom_valuePayload>
+        }
+        update: {
+          args: Prisma.gm_server_custom_valueUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$gm_server_custom_valuePayload>
+        }
+        deleteMany: {
+          args: Prisma.gm_server_custom_valueDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.gm_server_custom_valueUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        upsert: {
+          args: Prisma.gm_server_custom_valueUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$gm_server_custom_valuePayload>
+        }
+        aggregate: {
+          args: Prisma.Gm_server_custom_valueAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateGm_server_custom_value>
+        }
+        groupBy: {
+          args: Prisma.gm_server_custom_valueGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.Gm_server_custom_valueGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.gm_server_custom_valueCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.Gm_server_custom_valueCountAggregateOutputType> | number
+        }
+      }
+    }
+    gm_server_stat_custom_value: {
+      payload: Prisma.$gm_server_stat_custom_valuePayload<ExtArgs>
+      fields: Prisma.gm_server_stat_custom_valueFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.gm_server_stat_custom_valueFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$gm_server_stat_custom_valuePayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.gm_server_stat_custom_valueFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$gm_server_stat_custom_valuePayload>
+        }
+        findFirst: {
+          args: Prisma.gm_server_stat_custom_valueFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$gm_server_stat_custom_valuePayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.gm_server_stat_custom_valueFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$gm_server_stat_custom_valuePayload>
+        }
+        findMany: {
+          args: Prisma.gm_server_stat_custom_valueFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$gm_server_stat_custom_valuePayload>[]
+        }
+        create: {
+          args: Prisma.gm_server_stat_custom_valueCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$gm_server_stat_custom_valuePayload>
+        }
+        createMany: {
+          args: Prisma.gm_server_stat_custom_valueCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        delete: {
+          args: Prisma.gm_server_stat_custom_valueDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$gm_server_stat_custom_valuePayload>
+        }
+        update: {
+          args: Prisma.gm_server_stat_custom_valueUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$gm_server_stat_custom_valuePayload>
+        }
+        deleteMany: {
+          args: Prisma.gm_server_stat_custom_valueDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.gm_server_stat_custom_valueUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        upsert: {
+          args: Prisma.gm_server_stat_custom_valueUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$gm_server_stat_custom_valuePayload>
+        }
+        aggregate: {
+          args: Prisma.Gm_server_stat_custom_valueAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateGm_server_stat_custom_value>
+        }
+        groupBy: {
+          args: Prisma.gm_server_stat_custom_valueGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.Gm_server_stat_custom_valueGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.gm_server_stat_custom_valueCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.Gm_server_stat_custom_valueCountAggregateOutputType> | number
         }
       }
     }
@@ -4063,6 +4197,34 @@ export const Gm_server_customValuesScalarFieldEnum = {
 export type Gm_server_customValuesScalarFieldEnum = (typeof Gm_server_customValuesScalarFieldEnum)[keyof typeof Gm_server_customValuesScalarFieldEnum]
 
 
+export const Gm_server_custom_valueScalarFieldEnum = {
+  serverID: 'serverID',
+  key: 'key',
+  label: 'label',
+  emoji: 'emoji',
+  format: 'format',
+  showInStats: 'showInStats',
+  leaderboard: 'leaderboard',
+  isNumeric: 'isNumeric',
+  lastSeenAt: 'lastSeenAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type Gm_server_custom_valueScalarFieldEnum = (typeof Gm_server_custom_valueScalarFieldEnum)[keyof typeof Gm_server_custom_valueScalarFieldEnum]
+
+
+export const Gm_server_stat_custom_valueScalarFieldEnum = {
+  server_id: 'server_id',
+  steam_id: 'steam_id',
+  key: 'key',
+  value: 'value',
+  updatedAt: 'updatedAt'
+} as const
+
+export type Gm_server_stat_custom_valueScalarFieldEnum = (typeof Gm_server_stat_custom_valueScalarFieldEnum)[keyof typeof Gm_server_stat_custom_valueScalarFieldEnum]
+
+
 export const Gm_server_leaderboard_optionsScalarFieldEnum = {
   serverID: 'serverID',
   messageID: 'messageID',
@@ -4752,6 +4914,26 @@ export const gm_server_customValuesOrderByRelevanceFieldEnum = {
 export type gm_server_customValuesOrderByRelevanceFieldEnum = (typeof gm_server_customValuesOrderByRelevanceFieldEnum)[keyof typeof gm_server_customValuesOrderByRelevanceFieldEnum]
 
 
+export const gm_server_custom_valueOrderByRelevanceFieldEnum = {
+  serverID: 'serverID',
+  key: 'key',
+  label: 'label',
+  emoji: 'emoji',
+  format: 'format'
+} as const
+
+export type gm_server_custom_valueOrderByRelevanceFieldEnum = (typeof gm_server_custom_valueOrderByRelevanceFieldEnum)[keyof typeof gm_server_custom_valueOrderByRelevanceFieldEnum]
+
+
+export const gm_server_stat_custom_valueOrderByRelevanceFieldEnum = {
+  server_id: 'server_id',
+  steam_id: 'steam_id',
+  key: 'key'
+} as const
+
+export type gm_server_stat_custom_valueOrderByRelevanceFieldEnum = (typeof gm_server_stat_custom_valueOrderByRelevanceFieldEnum)[keyof typeof gm_server_stat_custom_valueOrderByRelevanceFieldEnum]
+
+
 export const gm_server_leaderboard_optionsOrderByRelevanceFieldEnum = {
   serverID: 'serverID',
   messageID: 'messageID',
@@ -5173,6 +5355,13 @@ export type BooleanFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel,
 
 
 /**
+ * Reference to a field of type 'Float'
+ */
+export type FloatFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Float'>
+    
+
+
+/**
  * Reference to a field of type 'gm_server_report_bugs_status'
  */
 export type Enumgm_server_report_bugs_statusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'gm_server_report_bugs_status'>
@@ -5232,13 +5421,6 @@ export type JsonFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'J
  * Reference to a field of type 'QueryMode'
  */
 export type EnumQueryModeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'QueryMode'>
-    
-
-
-/**
- * Reference to a field of type 'Float'
- */
-export type FloatFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Float'>
     
 
 /**
@@ -5406,6 +5588,8 @@ export type GlobalOmitConfig = {
   gm_role_auto?: Prisma.gm_role_autoOmit
   gm_server?: Prisma.gm_serverOmit
   gm_server_customValues?: Prisma.gm_server_customValuesOmit
+  gm_server_custom_value?: Prisma.gm_server_custom_valueOmit
+  gm_server_stat_custom_value?: Prisma.gm_server_stat_custom_valueOmit
   gm_server_leaderboard_options?: Prisma.gm_server_leaderboard_optionsOmit
   gm_server_links?: Prisma.gm_server_linksOmit
   gm_server_logs_channel?: Prisma.gm_server_logs_channelOmit

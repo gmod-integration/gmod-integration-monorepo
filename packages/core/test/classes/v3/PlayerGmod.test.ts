@@ -54,6 +54,10 @@ const prismaMock: any = {
   gm_guild_member: { findMany: vi.fn() },
 }
 vi.mock('@gmod/infra-prisma', () => ({ default: prismaMock }))
+const recordPlayerCustomValuesMock = vi.fn()
+vi.mock('@gmod/domain-server/customValueSettings.js', () => ({
+  recordPlayerCustomValues: recordPlayerCustomValuesMock,
+}))
 
 const {
   PlayerGmod,
@@ -66,6 +70,7 @@ const {
 
 function resetAllMocks() {
   isErasureBlockedMock.mockReset().mockResolvedValue(false)
+  recordPlayerCustomValuesMock.mockReset().mockResolvedValue(undefined)
   getTranslateMock.mockClear()
   secToTimeMock.mockClear()
   getUserFromDiscordIDMock.mockReset()
@@ -168,6 +173,19 @@ describe('PlayerGmod', () => {
       expect(result).toContain('stable')
       expect(secToTimeMock).toHaveBeenCalledWith(100)
       expect(secToTimeMock).toHaveBeenCalledWith(50)
+    })
+
+    it('fills custom values with the default or the caller format and leaves unknown keys empty', () => {
+      const player = makePlayer({ customValues: { money: 2500, job: 'Police' } })
+      expect(player.getStringFromString('{name}: {cv.money} {cv.job} [{cv.missing}] [{cv.isValid}]')).toBe(
+        'Player1: $2,500 Police [] []',
+      )
+      expect(player.getStringFromString('{cv.money}', (key, value) => `${key}=${value}`)).toBe('money=2500')
+    })
+
+    it('keeps a player name that looks like a custom value as text', () => {
+      const player = makePlayer({ name: '{cv.money}', customValues: { money: 1 } })
+      expect(player.getStringFromString('{name}')).toBe('{cv.money}')
     })
   })
 
@@ -272,6 +290,27 @@ describe('PlayerGmod', () => {
       prismaMock.gm_server_stat.findFirst.mockResolvedValueOnce(null)
       await makePlayer().saveServerStat('s1')
       expect(prismaMock.gm_server_stat.create).toHaveBeenCalled()
+    })
+
+    it('records custom values for rankings once the statistics row is saved', async () => {
+      prismaMock.gm_server_stat.findFirst.mockResolvedValueOnce(null)
+      await makePlayer({ customValues: { money: 2500, level: '7', job: 'Police' } }).saveServerStat('s1')
+      expect(recordPlayerCustomValuesMock).toHaveBeenCalledWith('s1', '765', [
+        { key: 'money', numeric: 2500 },
+        { key: 'level', numeric: 7 },
+        { key: 'job', numeric: null },
+      ])
+      expect(prismaMock.gm_server_stat.create.mock.invocationCallOrder[0]).toBeLessThan(
+        recordPlayerCustomValuesMock.mock.invocationCallOrder[0],
+      )
+    })
+
+    it('keeps the statistics when custom values cannot be recorded', async () => {
+      prismaMock.gm_server_stat.findFirst.mockResolvedValueOnce(null)
+      recordPlayerCustomValuesMock.mockRejectedValueOnce(new Error('ranking table down'))
+      const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+      await expect(makePlayer().saveServerStat('s1')).resolves.toBeUndefined()
+      expect(errorSpy).toHaveBeenCalledWith('Custom values could not be recorded', expect.any(Error))
     })
 
     it('rethrows and logs on failure', async () => {
