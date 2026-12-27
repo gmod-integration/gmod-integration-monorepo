@@ -92,24 +92,13 @@ export default {
       const serverSelected = interaction.options.getString('server')
       if (!serverSelected) return interaction.respond([])
 
-      const categories = await getServerLeaderboardCategories(serverSelected, interaction.guild.id)
-      // Add all categories to the choices
-      categories.forEach((category) => {
-        choices[category] = category
-      })
-
-      // Filter the choices based on the focused option
-      const filtered = Object.keys(choices).filter((choice) => choice.startsWith(focusedOption.value))
-
-      // Respond with the translated filtered choices
-      const translated = await Promise.all(
-        filtered.slice(0, 25).map(async (choice) => ({
-          name: await getTranslate(choice, lang),
-          value: choices[choice],
-        })),
+      const categories = await getServerLeaderboardCategories(serverSelected, interaction.guild.id, lang)
+      const typed = focusedOption.value.toLowerCase()
+      await interaction.respond(
+        categories
+          .filter(({ name, value }) => name.toLowerCase().includes(typed) || value.toLowerCase().startsWith(typed))
+          .slice(0, 25),
       )
-
-      await interaction.respond(translated)
     }
   },
 }

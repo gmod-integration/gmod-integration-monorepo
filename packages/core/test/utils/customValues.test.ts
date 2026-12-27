@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import {
+  customValueTitle,
+  formatConfiguredCustomValue,
   formatCustomValue,
   MAX_CUSTOM_VALUE_KEY_LENGTH,
   MAX_CUSTOM_VALUE_TEXT_LENGTH,
   MAX_CUSTOM_VALUES,
+  numericCustomValue,
   parseStoredCustomValues,
   sanitizeCustomValues,
 } from '../../src/utils/customValues.js'
@@ -74,5 +77,47 @@ describe('formatCustomValue', () => {
     expect(formatCustomValue('job', 'Police', 'en')).toBe('Police')
     expect(formatCustomValue('money', '', 'en')).toBe('')
     expect(formatCustomValue('vip', true, 'en')).toBe('true')
+  })
+})
+
+describe('numericCustomValue', () => {
+  it.each([
+    [2500, 2500],
+    ['2500', 2500],
+    ['-1.5', -1.5],
+    ['12abc', null],
+    ['', null],
+    [true, null],
+    ['9'.repeat(400), null],
+  ])('reads %j as %j', (value, expected) => {
+    expect(numericCustomValue(value)).toBe(expected)
+  })
+})
+
+describe('formatConfiguredCustomValue', () => {
+  it('keeps the default behaviour for auto, a missing setting and values that are not numbers', () => {
+    expect(formatConfiguredCustomValue('auto', 'money', 5, 'en')).toBe('$5')
+    expect(formatConfiguredCustomValue(undefined, 'money', 5, 'en')).toBe('$5')
+    expect(formatConfiguredCustomValue('currency', 'job', 'Police', 'en')).toBe('Police')
+  })
+
+  it('applies the configured format to numbers', () => {
+    expect(formatConfiguredCustomValue('number', 'money', 1234.5, 'en-US')).toBe('1,234.5')
+    expect(formatConfiguredCustomValue('currency', 'level', '1200', 'en-US')).toBe('$1,200')
+    expect(formatConfiguredCustomValue('currency', 'level', 3, '')).toBe('$3')
+    expect(formatConfiguredCustomValue('duration', 'played', 3661, 'en')).toBe('1h 1m 1s')
+    expect(formatConfiguredCustomValue('duration', 'played', -5, 'en')).toBe('0s')
+    expect(formatConfiguredCustomValue('text', 'money', 2500, 'en-US')).toBe('2500')
+  })
+})
+
+describe('customValueTitle', () => {
+  const translate = async (key: string) => `t:${key}`
+
+  it('prefers the server label and emoji, then the built-in ones, then the raw key', async () => {
+    expect(await customValueTitle({ label: 'Cash', emoji: '💵' }, 'money', translate)).toBe('💵⠀Cash')
+    expect(await customValueTitle({ label: null, emoji: null }, 'money', translate)).toBe('💰⠀t:money')
+    expect(await customValueTitle(undefined, 'quests', translate)).toBe('quests')
+    expect(await customValueTitle({ label: 'Quests', emoji: null }, 'quests', translate)).toBe('Quests')
   })
 })

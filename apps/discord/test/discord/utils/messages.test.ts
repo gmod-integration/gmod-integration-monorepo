@@ -35,8 +35,11 @@ class FakePlayerGmod {
   constructor(raw: any) {
     this.raw = raw
   }
-  getStringFromString(format: string) {
-    return format.replace('{name}', this.raw.name ?? '').replace('{steamID64}', this.raw.steamID64 ?? '')
+  getStringFromString(format: string, formatValue?: (key: string, value: unknown) => string) {
+    return format
+      .replace('{cv.money}', () => formatValue!('money', this.raw.customValues?.money))
+      .replace('{name}', this.raw.name ?? '')
+      .replace('{steamID64}', this.raw.steamID64 ?? '')
   }
 }
 vi.mock('@gmod/core/classes/v3/PlayerGmod.js', () => ({ PlayerGmod: FakePlayerGmod }))
@@ -47,6 +50,9 @@ const prismaMock: any = {
   gm_server_stat: { findFirst: vi.fn() },
 }
 vi.mock('@gmod/infra-prisma', () => ({ default: prismaMock }))
+
+const getCustomValueDisplaysMock = vi.fn(async (_serverID: string) => new Map<string, unknown>())
+vi.mock('@gmod/domain-server/customValueSettings.js', () => ({ getCustomValueDisplays: getCustomValueDisplaysMock }))
 
 const {
   getEmptyEmbedBuilderField,
@@ -59,6 +65,7 @@ const {
 } = await import('../../../src/discord/utils/messages.js')
 
 function resetAllMocks() {
+  getCustomValueDisplaysMock.mockReset().mockResolvedValue(new Map())
   getTranslateMock.mockClear()
   gmLogMock.mockClear()
   getUserFromDiscordIDMock.mockReset()
@@ -201,6 +208,26 @@ describe('discord/utils/messages', () => {
       const embed = result.embeds[0].toJSON()
       const playerListField = embed.fields?.find((f) => f.name.includes('player_list'))
       expect(playerListField?.value).toBe('Second/2\nFirst/1')
+    })
+
+    it('formats custom values in the player list as the server configured them', async () => {
+      getCustomValueDisplaysMock.mockResolvedValueOnce(
+        new Map([['money', { label: null, emoji: null, format: 'number', showInStats: true }]]),
+      )
+      const server = makeServer({
+        settings: { show_player_list_status: true, status_player_list_format: '{name} {cv.money}' },
+      })
+      const result = await getStatusMessage(
+        server,
+        {
+          hostname: 'H',
+          playersList: [{ steamID64: '1', name: 'Rich', connectTime: 1, customValues: { money: 2500 } }],
+        },
+        'en-US',
+      )
+      const embed = result.embeds[0].toJSON()
+      expect(embed.fields?.find((f) => f.name.includes('player_list'))?.value).toBe('Rich 2,500')
+      expect(getCustomValueDisplaysMock).toHaveBeenCalledTimes(1)
     })
 
     it('truncates the player list once it exceeds 800 characters', async () => {
@@ -575,6 +602,20 @@ describe('discord/utils/messages', () => {
       expect(embed.fields.find((f: any) => f.name.includes('money')).value).toBe('$40,458')
       expect(embed.fields.find((f: any) => f.name.includes('job')).value).toBe('Police')
       expect(embed.fields.some((f: any) => f.name === '0')).toBe(false)
+    })
+
+    it('shows custom values with the server labels and formats, and hides the ones it chose to hide', async () => {
+      getCustomValueDisplaysMock.mockResolvedValueOnce(
+        new Map([
+          ['money', { label: 'Cash', emoji: '💵', format: 'number', showInStats: true }],
+          ['job', { label: null, emoji: null, format: 'auto', showInStats: false }],
+        ]),
+      )
+      const embed = await serverStats(JSON.stringify({ money: 2500, job: 'Police', quests: 4 }))
+      expect(embed.fields.find((f: any) => f.name === '💵⠀Cash').value).toBe('2,500')
+      expect(embed.fields.some((f: any) => f.name.includes('job'))).toBe(false)
+      expect(embed.fields.find((f: any) => f.name === 'quests').value).toBe('4')
+      expect(getCustomValueDisplaysMock).toHaveBeenCalledWith('srv1')
     })
 
     it('keeps many custom values within the 25 fields Discord accepts and skips empty ones', async () => {

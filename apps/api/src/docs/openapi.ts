@@ -13,6 +13,10 @@ import {
 } from '@gmod/schema/server/StatusConfigurationSchema.js'
 import { AccessResponseSchema } from '@gmod/schema/server/AccessPolicySchema.js'
 import {
+  CustomValueSettingsSaveSchema,
+  CustomValueSettingsSchema,
+} from '@gmod/schema/server/CustomValueSettingsSchema.js'
+import {
   RewardGrantSchema,
   RewardHistoryQuerySchema,
   RewardHistorySchema,
@@ -616,6 +620,35 @@ export function createOpenApiDocument(apiUrl: string) {
           },
         ),
       },
+      '/guilds/{guildID}/servers/{serverID}/custom-values': {
+        get: operation(
+          'getCustomValueSettings',
+          'Custom values',
+          'List the custom value keys this server reported and how each is shown',
+          'CustomValueSettings',
+          {
+            parameters: [guild, server],
+            description:
+              'Keys appear when players carrying them disconnect, up to 100 per server. isNumeric tells whether a number was ever seen for the key: only numeric keys can be ranked.',
+          },
+        ),
+        put: operation(
+          'saveCustomValueSettings',
+          'Custom values',
+          'Save how reported custom value keys are labelled, formatted, shown and ranked',
+          'CustomValueSettings',
+          {
+            parameters: [guild, server, csrf],
+            requestBody: body(CustomValueSettingsSaveSchema, {
+              values: [
+                { key: 'money', label: 'Cash', emoji: '💰', format: 'currency', showInStats: true, leaderboard: true },
+              ],
+            }),
+            description:
+              'Only keys the server already reported are updated; other keys are ignored, never created. leaderboard is stored as false for a key that never carried a number. Returns the stored settings.',
+          },
+        ),
+      },
       '/guilds/{guildID}/servers/{serverID}/rewards': {
         get: operation(
           'getRewardsDashboard',
@@ -830,6 +863,7 @@ export function createOpenApiDocument(apiUrl: string) {
         ServerSettingsResponse: ServerSettingsResponseSchema,
         StatusConfigurationSnapshot: StatusConfigurationSnapshotSchema,
         StatusConfigurationSaveResponse: StatusConfigurationSaveResponseSchema,
+        CustomValueSettings: CustomValueSettingsSchema,
         ConsoleRconResponse: ConsoleRconResponseSchema,
         RewardsDashboard: RewardsDashboardSchema,
         RewardRule: RewardRuleSchema,

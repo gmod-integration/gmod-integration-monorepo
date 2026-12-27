@@ -17,6 +17,7 @@ import {
 import asyncHandler from '../../middleware/asyncHandler.js'
 import dashboardSettingsRoutes from './dashboardSettingsRoutes.js'
 import statusSettingsRoutes from './statusSettingsRoutes.js'
+import customValueSettingsRoutes from './customValueSettingsRoutes.js'
 import rewardsRoutes from './rewardsRoutes.js'
 import serverConsoleRoutes from './serverConsoleRoutes.js'
 import accessRoutes from './accessRoutes.js'
@@ -47,6 +48,7 @@ router.get('/', (_req, res) => {
 router.use('/docs', docsRoutes)
 router.use(dashboardSettingsRoutes)
 router.use(statusSettingsRoutes)
+router.use(customValueSettingsRoutes)
 router.use(rewardsRoutes)
 router.use(serverConsoleRoutes)
 router.use(accessRoutes)

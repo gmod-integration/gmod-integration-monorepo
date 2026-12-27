@@ -5,6 +5,8 @@ import { getEmojiVersion } from '@gmod/core/utils/tools.js'
 import { ConfigDiscord, ConfigServer } from '@gmod/config'
 import type { Server } from '@gmod/domain-server/Server.js'
 import { PlayerGmod } from '@gmod/core/classes/v3/PlayerGmod.js'
+import { getCustomValueDisplays } from '@gmod/domain-server/customValueSettings.js'
+import { formatConfiguredCustomValue } from './customValues.js'
 
 export type StatusChartRenderer = (server: Server, options?: { persist?: boolean }) => Promise<Buffer | null>
 export type StatusConnectButton = (lang: string, ip: string, port: string) => Promise<ButtonBuilder>
@@ -130,10 +132,16 @@ export async function buildServerStatusMessage(
     })
 
     const status_player_list_format = await server.getEffectiveSetting('status_player_list_format')
+    // Only a template that shows custom values needs the server's formats for them.
+    const displays = String(status_player_list_format).includes('{cv.')
+      ? await getCustomValueDisplays(server.getID())
+      : new Map()
 
     const playersListString = playersList.map((player: any) => {
       player = new PlayerGmod(player)
-      return player.getStringFromString(status_player_list_format)
+      return player.getStringFromString(status_player_list_format, (key: string, value: any) =>
+        formatConfiguredCustomValue(displays.get(key)?.format, key, value, lang),
+      )
     })
 
     // keep under 1024 characters

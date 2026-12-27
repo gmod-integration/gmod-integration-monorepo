@@ -9,7 +9,12 @@ import {
   type User,
 } from 'discord.js'
 import { ButtonConnect, ButtonDiscordSupport, ButtonVerificationWebsite, ButtonVerify } from './buttons.js'
-import { formatCustomValue, KNOWN_CUSTOM_VALUES, parseStoredCustomValues } from '@gmod/core/utils/customValues.js'
+import {
+  customValueTitle,
+  formatConfiguredCustomValue,
+  parseStoredCustomValues,
+} from '@gmod/core/utils/customValues.js'
+import { getCustomValueDisplays } from '@gmod/domain-server/customValueSettings.js'
 import { ConfigDiscord } from '@gmod/config'
 import { getUserFromDiscordID } from '@gmod/domain-user/User.js'
 import { dateToDiscordTimestamp, getServerChart, getTrustRank, secToTime } from './index.js'
@@ -410,14 +415,15 @@ export async function getUserStatisticMessage(
       .setFooter({ text: `SteamID: ${userData.steam_id} - Server: ${serverDB.name}` })
 
     // 12 fields are used above; each value takes one more, plus a spacer every other one, within Discord's 25.
+    const displays = await getCustomValueDisplays(serverDB.id)
     const customValues = Object.entries(parseStoredCustomValues(userData.custom_values))
-      .filter(([, value]) => value !== '')
+      .filter(([key, value]) => value !== '' && displays.get(key)?.showInStats !== false)
       .slice(0, MAX_STAT_CUSTOM_VALUES)
     for (const [index, [key, value]] of customValues.entries()) {
-      const known = KNOWN_CUSTOM_VALUES[key]
+      const display = displays.get(key)
       embed.addFields({
-        name: known ? known.emoji + '⠀' + (await getTranslate(key, lang)) : key,
-        value: formatCustomValue(key, value, lang),
+        name: await customValueTitle(display, key, (name) => getTranslate(name, lang)),
+        value: formatConfiguredCustomValue(display?.format, key, value, lang),
         inline: true,
       })
       if (index % 2 === 0) embed.addFields({ name: '\u200b', value: getEmptyEmbedBuilderField(2), inline: true })

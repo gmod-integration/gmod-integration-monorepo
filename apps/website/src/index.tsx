@@ -33,6 +33,7 @@ const ServerConfig = lazy(() => import('./pages/dashboard/guilds/servers/ServerC
 const ServerStatus = lazy(() => import('./pages/dashboard/guilds/servers/status/ServerStatus.js'))
 const ServerMap = lazy(() => import('./pages/dashboard/guilds/servers/ServerMap.js'))
 const ServerStatistics = lazy(() => import('./pages/dashboard/guilds/servers/statistics/ServerStatistics.js'))
+const ServerCustomValues = lazy(() => import('./pages/dashboard/guilds/servers/ServerCustomValues.js'))
 const ServerPlayer = lazy(() => import('./pages/dashboard/guilds/servers/ServerPlayers.js'))
 const ServerRoles = lazy(() => import('./pages/dashboard/guilds/servers/ServerRoles.js'))
 const ServerChats = lazy(() => import('./pages/dashboard/guilds/servers/ServerChats.js'))
@@ -106,6 +107,7 @@ render(
         <Route path="/config/servers/:serverID/status" component={ServerStatus} />
         <Route path="/config/servers/:serverID/map" component={ServerMap} />
         <Route path="/config/servers/:serverID/statistics" component={ServerStatistics} />
+        <Route path="/config/servers/:serverID/custom-values" component={ServerCustomValues} />
         <Route path="/config/servers/:serverID/players" component={ServerPlayer} />
         <Route path="/config/servers/:serverID/votes" component={ServerVote} />
         <Route path="/config/servers/:serverID/rewards" component={ServerRewards} />

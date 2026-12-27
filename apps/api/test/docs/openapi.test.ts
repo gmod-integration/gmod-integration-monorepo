@@ -1,3 +1,4 @@
+import { CustomValueSettingsSaveSchema } from '@gmod/schema/server/CustomValueSettingsSchema.js'
 import { readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -134,7 +135,7 @@ describe('v6 OpenAPI contract', () => {
       methods.filter((method) => method in item).map((method) => `${method.toUpperCase()} ${path}`),
     )
     expect(described.sort()).toEqual(actual.sort())
-    expect(described).toHaveLength(44)
+    expect(described).toHaveLength(46)
     expect(new Set(described).size).toBe(described.length)
   })
 
@@ -220,6 +221,7 @@ describe('v6 OpenAPI contract', () => {
       [paths['/guilds/{guildID}/settings'].put, GuildDashboardSettingsRequestSchema],
       [paths['/guilds/{guildID}/servers/{serverID}/settings'].put, ServerDashboardSettingsRequestSchema],
       [paths['/guilds/{guildID}/servers/{serverID}/status/configuration'].put, StatusConfigurationSaveSchema],
+      [paths['/guilds/{guildID}/servers/{serverID}/custom-values'].put, CustomValueSettingsSaveSchema],
       [paths['/account/erasure-requests'].post, AccountErasureRequestSchema],
       [paths['/guilds/{guildID}/servers/{serverID}/rewards/rules'].post, RewardRuleInputSchema],
       [paths['/guilds/{guildID}/servers/{serverID}/rewards/rules/{ruleID}'].put, RewardRuleSaveSchema],
