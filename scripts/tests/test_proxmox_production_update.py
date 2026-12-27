@@ -742,6 +742,46 @@ class ProductionAdaptersTests(unittest.TestCase):
             self.runtime.backup()
         self.assertEqual(run.call_args.args[0], ['/usr/local/sbin/gmod-plakar-backup', '--run'])
 
+    def release(self, name, digit, live=False):
+        bundle = self.bundle if live else self.releases / name / 'bundle'
+        bundle.mkdir(mode=0o700, parents=True, exist_ok=True)
+        images = {role: REPOSITORIES[role] + '@sha256:' + digit * 64 for role in ROLES}
+        update.write_json(bundle / 'compose.update.yml', {'services': {
+            **{role: {'image': image} for role, image in images.items()}, 'prisma-migrate': {'image': images['api']}}})
+        return images
+
+    def test_pruning_keeps_live_and_two_previous_releases_and_never_forces(self):
+        (self.root / 'current').symlink_to(self.bundle, target_is_directory=True)
+        live = self.release('existing', '1', live=True)
+        oldest = self.release('update-20261201T000000Z-aaaaaaaa', '2')
+        previous = [self.release('update-20261210T000000Z-bbbbbbbb', '3'),
+                    self.release('update-20261220T000000Z-cccccccc', '4')]
+        stale = REPOSITORIES['api'] + '@sha256:' + '5' * 64
+        listed = [(reference, '<none>') for images in (live, oldest, *previous) for reference in images.values()]
+        listed += [(stale, '<none>'), (REPOSITORIES['api'] + '@sha256:' + '6' * 64, 'latest'), ('mariadb@sha256:' + '7' * 64, '<none>')]
+        output = '\n'.join(json.dumps({'Repository': reference.split('@')[0], 'Digest': reference.split('@')[1], 'Tag': tag})
+                           for reference, tag in listed).encode()
+        removed = []
+
+        def docker(*args, **options):
+            if args[:2] == ('image', 'rm'):
+                self.assertEqual(options, {'check': False})
+                removed.append(args[2])
+            return output if args[:2] == ('image', 'ls') else b''
+
+        with mock.patch.object(self.runtime, 'docker', side_effect=docker):
+            self.runtime.prune_images()
+        self.assertCountEqual(removed, [*oldest.values(), stale])
+
+    def test_candidate_frees_old_images_before_measuring_free_space(self):
+        order = []
+        with mock.patch.object(self.runtime, 'prune_images', side_effect=lambda: order.append('prune')), \
+                mock.patch.object(update.shutil, 'disk_usage',
+                                  side_effect=lambda path: order.append('measure') or mock.Mock(free=0)), \
+                self.assertRaisesRegex(update.UpdateError, 'insufficient_free_space_for_update'):
+            self.runtime.candidate()
+        self.assertEqual(order, ['prune', 'measure'])
+
 class ProvenanceTests(unittest.TestCase):
     def setUp(self):
         self.runtime = update.Updater()
