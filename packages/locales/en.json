@@ -256,5 +256,9 @@
   "rewards_action_discord_role": "Discord role: <@&{1}>",
   "rewards_unavailable": "Rewards are temporarily unavailable. Please try again later.",
   "rewards_status_manual": "Attributed by the server staff",
-  "rewards_action_lua": "Custom server reward (Lua)"
+  "rewards_action_lua": "Custom server reward (Lua)",
+  "level": "Level",
+  "xp": "XP",
+  "ps2Points": "Points",
+  "ps2PremiumPoints": "Premium points"
 }

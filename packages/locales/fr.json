@@ -205,5 +205,9 @@
   "rewards_action_discord_role": "Rôle Discord : <@&{1}>",
   "rewards_unavailable": "Les récompenses sont temporairement indisponibles. Réessaie plus tard.",
   "rewards_status_manual": "Attribuée par le staff du serveur",
-  "rewards_action_lua": "Récompense personnalisée côté serveur (Lua)"
+  "rewards_action_lua": "Récompense personnalisée côté serveur (Lua)",
+  "level": "Niveau",
+  "xp": "XP",
+  "ps2Points": "Points",
+  "ps2PremiumPoints": "Points premium"
 }

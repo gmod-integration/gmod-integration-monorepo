@@ -9,7 +9,7 @@ import {
   type User,
 } from 'discord.js'
 import { ButtonConnect, ButtonDiscordSupport, ButtonVerificationWebsite, ButtonVerify } from './buttons.js'
-import { getCurrencyByLang } from '@gmod/core/utils/tools.js'
+import { formatCustomValue, KNOWN_CUSTOM_VALUES, parseStoredCustomValues } from '@gmod/core/utils/customValues.js'
 import { ConfigDiscord } from '@gmod/config'
 import { getUserFromDiscordID } from '@gmod/domain-user/User.js'
 import { dateToDiscordTimestamp, getServerChart, getTrustRank, secToTime } from './index.js'
@@ -18,6 +18,8 @@ import { buildServerStatusMessage, getEmptyEmbedBuilderField } from '@gmod/core/
 import prisma from '@gmod/infra-prisma'
 
 export { getEmptyEmbedBuilderField }
+
+const MAX_STAT_CUSTOM_VALUES = 8
 
 /** Real publication uses the same local builder as website previews. */
 export async function getStatusMessage(
@@ -235,49 +237,6 @@ export async function getUserStatisticMessage(
 ) {
   const lang = guild.preferredLocale
 
-  const customValueFormatList: { [key: string]: { format: (value: any) => string; emoji: string } } = {
-    money: {
-      format: (value: number) => {
-        return value.toLocaleString(lang, {
-          style: 'currency',
-          currency: getCurrencyByLang(lang),
-        })
-      },
-      emoji: '💰',
-    },
-    bank: {
-      format: (value: number) => {
-        return value.toLocaleString(lang, {
-          style: 'currency',
-          currency: getCurrencyByLang(lang),
-        })
-      },
-      emoji: '🏦',
-    },
-    job: {
-      format: (value: string) => {
-        return value.toString()
-      },
-      emoji: '👔',
-    },
-  }
-
-  function customValueFormat(key: string, value: any) {
-    if (customValueFormatList[key]) {
-      return customValueFormatList[key].format(value)
-    } else {
-      return value
-    }
-  }
-
-  async function customValueFormatTitle(key: string, lang: string) {
-    if (customValueFormatList[key]) {
-      return customValueFormatList[key].emoji + '⠀' + (await getTranslate(key, lang))
-    } else {
-      return key
-    }
-  }
-
   let steamID64ToUse
   if (!steamid) {
     const dbUser = await getUserFromDiscordID(user.id)
@@ -450,25 +409,18 @@ export async function getUserStatisticMessage(
       )
       .setFooter({ text: `SteamID: ${userData.steam_id} - Server: ${serverDB.name}` })
 
-    if (userData.custom_values) {
-      let acID = 1
-      for (const [key, value] of Object.entries(JSON.parse(userData.custom_values as string))) {
-        embed.addFields({
-          name: await customValueFormatTitle(key, lang),
-          value: await customValueFormat(key, value).toString(),
-          inline: true,
-        })
-
-        acID++
-
-        if (acID % 2 === 0) {
-          embed.addFields({
-            name: '\u200b',
-            value: getEmptyEmbedBuilderField(2),
-            inline: true,
-          })
-        }
-      }
+    // 12 fields are used above; each value takes one more, plus a spacer every other one, within Discord's 25.
+    const customValues = Object.entries(parseStoredCustomValues(userData.custom_values))
+      .filter(([, value]) => value !== '')
+      .slice(0, MAX_STAT_CUSTOM_VALUES)
+    for (const [index, [key, value]] of customValues.entries()) {
+      const known = KNOWN_CUSTOM_VALUES[key]
+      embed.addFields({
+        name: known ? known.emoji + '⠀' + (await getTranslate(key, lang)) : key,
+        value: formatCustomValue(key, value, lang),
+        inline: true,
+      })
+      if (index % 2 === 0) embed.addFields({ name: '\u200b', value: getEmptyEmbedBuilderField(2), inline: true })
     }
 
     return { embeds: [embed] }
